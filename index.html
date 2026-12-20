@@ -68,6 +68,9 @@ table.cmp th,table.cmp td{border:1px solid var(--border);padding:9px;text-align:
 table.cmp th{background:var(--card2)}
 a{color:#7dd3fc}
 .suggest{display:inline-block;margin:4px 4px 0 0}
+.srcbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.srcbtns a{display:inline-block;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--border);color:var(--text);text-decoration:none;font-size:14px;font-weight:600;min-height:44px}
+.srcbtns .lbl{width:100%;font-size:13px;color:var(--muted);font-weight:700}
 details{margin:10px 0}
 summary{cursor:pointer;font-weight:600;padding:8px 0}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:20;display:none;overflow:auto;padding:14px}
@@ -87,7 +90,7 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Ex. Clio 3 phase 2 1,5 dci 75cv expression Clim">
       <button class="btn" type="submit">Chercher</button>
     </form>
-    <p class="hint">Tape comme dans une annonce : marque, modèle, génération, moteur, puissance, finition. La recherche interroge internet (Wikipédia). Seule ta requête est envoyée aux sources, aucune donnée personnelle. Tes listes restent sur ton téléphone.</p>
+    <p class="hint">Tape comme dans une annonce : marque, modèle, génération, moteur, puissance, finition. Wikipédia sert <strong>uniquement à identifier le modèle</strong> : trop succinct pour les caractéristiques, aucune n'en est tirée. Sources fiables, par ordre : <strong>1) constructeur officiel et brochures officielles, 2) La Centrale, Caradisiac, L'Argus, Auto Plus, 3) bases officielles ADEME / NHTSA</strong> pour les champs qu'elles couvrent. Seule ta requête est envoyée, aucune donnée personnelle. Tes listes restent sur ton téléphone.</p>
     <div id="searchInfo"></div>
     <div id="results"></div>
     <div id="starters"></div>
@@ -126,6 +129,17 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
       <div class="rowbtns"><button class="btn" id="saveSettings" type="button">Enregistrer</button></div>
     </div>
     <div class="card">
+      <h3>Importer une fiche vérifiée par Néo</h3>
+      <p>Pour des caractéristiques complètes et fiables, demande à <strong>Néo</strong> en discussion : il lit brochures officielles, La Centrale, Caradisiac, L'Argus et Auto Plus, puis te donne une fiche JSON étiquetée. Colle-la ici ou choisis le fichier : elle est validée avant enregistrement et fusionnée <strong>sans écraser tes modifications</strong> (tes valeurs déjà présentes gagnent).</p>
+      <textarea class="set" id="ficheImportText" rows="4" placeholder='Colle ici le JSON de la fiche vérifiée'></textarea>
+      <div class="rowbtns">
+        <button class="btn" id="ficheImportBtn" type="button">Importer la fiche collée</button>
+        <label class="btn secondary" for="ficheImportFile" style="display:inline-flex;align-items:center">Importer un fichier</label>
+        <input id="ficheImportFile" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="hint" id="ficheImportInfo"></p>
+    </div>
+    <div class="card">
       <h3>Mes données</h3>
       <p>Exporte ou importe toutes tes listes et réglages en JSON. Rien n'est envoyé sur internet.</p>
       <div class="rowbtns">
@@ -140,8 +154,10 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
       <p>1. Ouvre cette page dans <strong>Safari</strong>.<br>2. Touche <strong>Partager</strong> (carré avec flèche).<br>3. Choisis <strong>« Sur l'écran d'accueil »</strong>, puis <strong>Ajouter</strong>.<br>L'appli s'ouvre ensuite comme une application, et fonctionne hors ligne pour tes listes.</p>
     </div>
     <div class="card">
-      <h3>À propos et limites</h3>
-      <p>La recherche identifie le modèle sur Wikipédia et remplit les caractéristiques présentes dans les sources, étiquetées <span class="tag rapporte">rapporté</span> avec source et date au toucher. Ce qui n'est dans aucune source reste <span class="tag a-verifier">à vérifier</span> : fiabilité, défauts récurrents, prix d'occasion et notes ne sont jamais inventés ni déduits automatiquement. Il n'existe pas une base unique nationale et internationale complète et gratuite. Aucune annonce en temps réel, aucune vente. Tes données restent dans le navigateur de ton téléphone.</p>
+      <h3>Sources fiables et limites</h3>
+      <p><strong>Politique de sources, par ordre de fiabilité :</strong><br>1) <strong>Constructeur officiel et brochures officielles</strong>.<br>2) <strong>La Centrale, Caradisiac, L'Argus, Auto Plus</strong>.<br>3) <strong>Bases officielles ADEME / NHTSA</strong>, pour les champs qu'elles couvrent.<br>Wikipédia sert uniquement à identifier le modèle : trop succinct pour les caractéristiques, <strong>aucune caractéristique n'en est tirée</strong>.</p>
+      <p>Ces sites fiables n'offrent pas d'API publique et leurs conditions interdisent l'extraction automatisée : l'appli ne récupère donc pas leurs résultats. Les boutons « Sources fiables » ouvrent des recherches ciblées pré-remplies avec ta version exacte, à consulter dans le navigateur, puis tu peux coller le lien trouvé dans la fiche.</p>
+      <p>Pour des caractéristiques complètes et fiables, demande à <strong>Néo</strong> en discussion : il lit les brochures officielles et les sources citées, puis te fournit une fiche vérifiée à importer ci-dessus. Ce qui n'est dans aucune source reste <span class="tag a-verifier">à vérifier</span> : fiabilité, défauts, prix et notes ne sont jamais inventés. Aucune annonce en temps réel, aucune vente. Tes données restent dans ton téléphone.</p>
     </div>
   </section>
 </main>
@@ -168,12 +184,40 @@ const BRAND_COUNTRY = {renault:"France",peugeot:"France",citroen:"France",ds:"Fr
 const MODEL_BRAND = {clio:"renault",megane:"renault",twingo:"renault",captur:"renault",golf:"volkswagen",polo:"volkswagen",mustang:"ford",fiesta:"ford",focus:"ford",mx5:"mazda","mx-5":"mazda",cayman:"porsche","911":"porsche",gt86:"toyota",gr86:"toyota",supra:"toyota",yaris:"toyota",corolla:"toyota","370z":"nissan","350z":"nissan",gtr:"nissan",civic:"honda",a110:"alpine","500":"fiat",panda:"fiat",ibiza:"seat",leon:"seat",octavia:"skoda",fabia:"skoda","208":"peugeot","308":"peugeot","2008":"peugeot",c3:"citroen",c4:"citroen",astra:"opel",corsa:"opel",i30:"hyundai",ceed:"kia",swift:"suzuki",jimny:"suzuki"};
 const FIELD_DEFS = [["motorisation","Motorisation"],["code_moteur","Code moteur"],["puissance_ch","Puissance"],["couple_nm","Couple"],["boite","Boîte"],["poids_kg","Poids"],["zero_cent_s","0 à 100 km/h"],["conso_l100","Consommation"],["coffre_l","Coffre"],["places","Places"],["annees","Années"],["defauts","Défauts récurrents"],["prix_occasion","Prix d'occasion"]];
 
+const BRAND_OFFICIAL={renault:"renault.fr",peugeot:"peugeot.fr",citroen:"citroen.fr",ds:"dsautomobiles.fr",alpine:"alpinecars.fr",bmw:"bmw.fr",mini:"mini.fr",audi:"audi.fr",volkswagen:"volkswagen.fr",porsche:"porsche.com",mercedes:"mercedes-benz.fr","mercedes-benz":"mercedes-benz.fr",opel:"opel.fr",toyota:"toyota.fr",nissan:"nissan.fr",honda:"honda.fr",mazda:"mazda.fr",subaru:"subaru.fr",lexus:"lexus.fr",suzuki:"suzuki.fr",mitsubishi:"mitsubishi-motors.fr",hyundai:"hyundai.com",kia:"kia.com",ford:"ford.fr",tesla:"tesla.com",fiat:"fiat.fr",abarth:"abarth.fr",seat:"seat.fr",cupra:"cupraofficial.fr",skoda:"skoda.fr",volvo:"volvocars.com",mg:"mgmotor.fr",jaguar:"jaguar.fr",lotus:"lotuscars.com"};
+const SOURCE_TYPES={"constructeur-officiel":"constructeur officiel","brochure-officielle":"brochure officielle","la-centrale":"La Centrale",caradisiac:"Caradisiac","l-argus":"L'Argus","auto-plus":"Auto Plus","base-officielle":"base officielle ADEME/NHTSA","a-qualifier":"source à qualifier","a-verifier":"à vérifier"};
+function classifySource(url){
+  let host="";try{host=new URL(url).hostname.toLowerCase().replace(/^www\./,"");}catch(e){return "a-qualifier";}
+  if(host.includes("lacentrale"))return "la-centrale";
+  if(host.includes("caradisiac"))return "caradisiac";
+  if(host.includes("largus")||host.includes("argus"))return "l-argus";
+  if(host.includes("autoplus"))return "auto-plus";
+  if(host.includes("ademe")||host.includes("nhtsa")||host.includes("data.gouv"))return "base-officielle";
+  for(const d of Object.values(BRAND_OFFICIAL)){if(host===d||host.endsWith("."+d))return /brochure|catalogue|pdf/.test(url.toLowerCase())?"brochure-officielle":"constructeur-officiel";}
+  if(/brochure/.test(url.toLowerCase()))return "brochure-officielle";
+  return "a-qualifier";
+}
+function gSearch(q){return "https://www.google.com/search?q="+encodeURIComponent(q);}
+function reliableSourcesHTML(name,version,brand){
+  const exact=(version&&norm(version)!==norm(name))?version:name;
+  const dom=BRAND_OFFICIAL[norm(brand||"")]||null;
+  const links=[];
+  if(dom){links.push(["🏭 Constructeur officiel",gSearch("site:"+dom+" "+exact)]);links.push(["📄 Brochure officielle",gSearch("site:"+dom+" brochure "+exact+" pdf")]);}
+  else{links.push(["🏭 Constructeur officiel",gSearch((brand||"")+" site officiel "+exact)]);links.push(["📄 Brochure officielle",gSearch("brochure officielle "+exact+" pdf")]);}
+  links.push(["La Centrale",gSearch("site:lacentrale.fr "+exact)]);
+  links.push(["Caradisiac",gSearch("site:caradisiac.com "+exact+" fiche technique")]);
+  links.push(["L'Argus",gSearch("site:largus.fr "+exact+" fiche technique")]);
+  links.push(["Auto Plus",gSearch("site:autoplus.fr "+exact+" fiche technique")]);
+  return '<div class="srcbtns"><span class="lbl">Sources fiables — recherches ciblées, version exacte, ouvertes dans le navigateur :</span>'
+    +links.map(([t,u])=>'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+"</a>").join("")+"</div>";
+}
+
 let state = load();
 let starters = [];
 let lastResults = [];
 
 function defaultState(){return {cars:[],compare:[],settings:{budgetIdeal:20000,budgetMax:30000,reserve:5000,km:6000,circuit:2,dieselExcluded:true,autoRequired:true,excludeBrands:[],excludeCountries:[]}};}
-function load(){try{const raw=localStorage.getItem("my-sport-car-v1");if(!raw)return defaultState();const s=JSON.parse(raw);const d=defaultState();return {cars:Array.isArray(s.cars)?s.cars:[],compare:Array.isArray(s.compare)?s.compare:[],settings:Object.assign(d.settings,s.settings||{})};}catch(e){return defaultState();}}
+function load(){try{const raw=localStorage.getItem("my-sport-car-v1");if(!raw)return defaultState();const s=JSON.parse(raw);const d=defaultState();const cars=Array.isArray(s.cars)?s.cars:[];for(const c of cars){if(c.fields)for(const k of Object.keys(c.fields)){const f=c.fields[k];if(f&&f.source&&/^Wikip/i.test(f.source))c.fields[k]={value:null,label:"a-verifier",source:null,date:null};}if(!Array.isArray(c.sources))c.sources=[];}return {cars,compare:Array.isArray(s.compare)?s.compare:[],settings:Object.assign(d.settings,s.settings||{})};}catch(e){return defaultState();}}
 function save(){try{localStorage.setItem("my-sport-car-v1",JSON.stringify(state));}catch(e){}}
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600);}
 
@@ -283,7 +327,8 @@ function resultCard(r,parts){
     +(car.country?'<span class="badge">'+esc(car.country)+"</span>":"")
     +warns.map(w=>'<span class="badge warn">'+esc(w)+"</span>").join("")
     +(r.extract?"<p>"+esc(r.extract)+"</p>":"")
-    +'<p><a href="'+esc(r.url)+'" target="_blank" rel="noopener">Source : Wikipédia ('+esc(r.lang)+")</a></p>"
+    +'<p><a href="'+esc(r.url)+'" target="_blank" rel="noopener">Identification seulement : Wikipédia ('+esc(r.lang)+") — trop succinct pour les caractéristiques</a></p>"
+    +reliableSourcesHTML(r.title,version,brand)
     +actionButtons(car)+"</article>";
 }
 
@@ -305,7 +350,7 @@ $("#searchForm").addEventListener("submit",async(e)=>{
     const sugg=[];
     if(p.brand&&p.model)sugg.push(p.brand+" "+p.model);
     if(p.model)sugg.push(p.model);
-    info.innerHTML=html+'<div class="card"><h3>Aucun résultat</h3><p>« '+esc(raw)+" » n'a rien donné sur Wikipédia, même en élargissant. Essaie le nom du modèle seul, ou une de ces recherches :</p>"
+    info.innerHTML=html+'<div class="card"><h3>Aucun résultat</h3><p>« '+esc(raw)+" » n'a rien donné pour l'identification, même en élargissant. Essaie le nom du modèle seul, ou une de ces recherches :</p>"
       +sugg.map(s=>'<button class="btn secondary small suggest" type="button" data-suggest="'+esc(s)+'">'+esc(s)+"</button>").join("")
       +'<p>Tu peux aussi ajouter ce modèle tel quel, caractéristiques à vérifier :</p><div class="rowbtns"><button class="btn" type="button" id="addRaw">+ Ajouter « '+esc(raw)+' » à ma liste</button></div></div>';
     box.innerHTML="";
@@ -329,7 +374,7 @@ function emptyFields(){const f={};for(const [k] of FIELD_DEFS)f[k]={value:null,l
 function toggleFlag(carLike,flag,forceOn){
   let car=findCar(carLike.id);
   if(!car){
-    car={id:carLike.id,name:carLike.name,versionQuery:carLike.versionQuery||"",brand:carLike.brand||"",country:carLike.country||null,sourceUrl:carLike.sourceUrl||null,extract:carLike.extract||"",fields:emptyFields(),inList:false,fav:false,mine:false,note:null,price:null,addedAt:today()};
+    car={id:carLike.id,name:carLike.name,versionQuery:carLike.versionQuery||"",brand:carLike.brand||"",country:carLike.country||null,sourceUrl:carLike.sourceUrl||null,extract:carLike.extract||"",fields:emptyFields(),sources:[],inList:false,fav:false,mine:false,note:null,price:null,addedAt:today()};
     state.cars.push(car);
     enrich(car);
   }
@@ -356,21 +401,10 @@ function refreshResultButtons(){
 }
 
 async function enrich(car){
-  if(!car.sourceUrl)return;
-  try{
-    const lang=car.sourceUrl.includes("en.wikipedia.org")?"en":"fr";
-    const title=decodeURIComponent(car.sourceUrl.split("/wiki/")[1]||car.name.replace(/ /g,"_"));
-    const url="https://"+lang+".wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&rvsection=0&titles="+encodeURIComponent(title)+"&format=json&origin=*";
-    const r=await fetch(url);if(!r.ok)return;
-    const data=await r.json();const pages=data&&data.query&&data.query.pages?Object.values(data.query.pages):[];
-    const text=pages.length&&pages[0].revisions&&pages[0].revisions[0]?(pages[0].revisions[0].slots?pages[0].revisions[0].slots.main["*"]:pages[0].revisions[0]["*"]):"";
-    if(!text)return;
-    const grab=(names)=>{for(const n of names){const m=text.match(new RegExp("\\|\\s*"+n+"\\s*=\\s*([^\\n|]+)","i"));if(m){const v=m[1].replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g,"$1").replace(/<[^>]+>/g,"").replace(/\{\{[^}]+\}\}/g,"").trim();if(v&&v.length<120)return v;}}return null;};
-    const map={motorisation:grab(["moteur","motorisation","engine"]),puissance_ch:grab(["puissance","power"]),couple_nm:grab(["couple","torque"]),boite:grab(["transmission","boîte de vitesses","boite de vitesses","gearbox"]),poids_kg:grab(["poids","masse","weight","curb weight"]),coffre_l:grab(["coffre","volume du coffre","boot"]),places:grab(["places","nombre de places","seats"]),annees:grab(["années de production","annees de production","production","années","years"]),zero_cent_s:grab(["0 à 100","accélération","acceleration"]),conso_l100:grab(["consommation","consommation mixte"])};
-    let changed=false;
-    for(const k of Object.keys(map)){if(map[k]&&!car.fields[k].value){car.fields[k]={value:map[k],label:"rapporte",source:"Wikipédia ("+lang+")",date:today()};changed=true;}}
-    if(changed){save();renderAll();}
-  }catch(e){/* hors ligne : les champs restent à vérifier */}
+  /* Politique de sources : aucune caractéristique tirée de Wikipédia.
+     Les champs restent « à vérifier » jusqu'à un collage de source fiable
+     ou l'import d'une fiche vérifiée par Néo. */
+  return;
 }
 
 /* ---------- Listes et fiches ---------- */
@@ -384,6 +418,7 @@ function carCard(car,flag){
     +(car.price!=null?'<span class="badge">'+esc(Number(car.price).toLocaleString("fr-FR"))+" €</span>":"")
     +warns.map(w=>'<span class="badge warn">'+esc(w)+"</span>").join("")
     +(car.extract?"<p>"+esc(car.extract)+"</p>":"")
+    +reliableSourcesHTML(car.name,car.versionQuery,car.brand)
     +actionButtons(car)
     +'<div class="rowbtns">'
     +'<button class="btn secondary small" data-fiche="'+esc(car.id)+'">Ouvrir la fiche</button>'
@@ -410,12 +445,19 @@ function openFiche(id){
   const rows=FIELD_DEFS.map(([k,label])=>{
     const f=car.fields[k]||{value:null,label:"a-verifier"};
     const v=f.value==null?"à vérifier":esc(f.value);
-    return '<div class="field"><span class="k">'+label+'</span><span class="v" data-field="'+k+'">'+v+'<span class="tag '+f.label+'">'+f.label.replace("-"," ")+"</span></span></div>";
+    const st=f.sourceType&&SOURCE_TYPES[f.sourceType]?" · "+SOURCE_TYPES[f.sourceType]:"";
+    return '<div class="field"><span class="k">'+label+'</span><span class="v" data-field="'+k+'">'+v+'<span class="tag '+f.label+'">'+f.label.replace("-"," ")+esc(st)+"</span></span></div>";
   }).join("");
   $("#ficheSheet").innerHTML="<h3 style='margin-top:0'>"+esc(car.name)+"</h3>"
     +(car.versionQuery?'<span class="badge">version demandée : '+esc(car.versionQuery)+"</span>":"")
     +(car.extract?"<p class='hint'>"+esc(car.extract)+"</p>":"")
-    +(car.sourceUrl?'<p><a href="'+esc(car.sourceUrl)+'" target="_blank" rel="noopener">Source internet</a></p>':"")
+    +(car.sourceUrl?'<p><a href="'+esc(car.sourceUrl)+'" target="_blank" rel="noopener">Identification seulement : Wikipédia — trop succinct pour les caractéristiques</a></p>':"")
+    +reliableSourcesHTML(car.name,car.versionQuery,car.brand)
+    +'<h4 style="margin:16px 0 4px">Mes sources fiables</h4>'
+    +((car.sources&&car.sources.length)?car.sources.map(x=>'<div class="field"><span class="k">'+esc(SOURCE_TYPES[x.type]||x.type)+" · "+esc(x.date)+'</span><span class="v"><a href="'+esc(x.url)+'" target="_blank" rel="noopener">Ouvrir</a></span></div>').join(""):'<p class="hint">Aucune source fiable collée pour l\'instant.</p>')
+    +'<label class="set" for="ficheSourceUrl">Coller le lien d\'une brochure ou d\'une fiche La Centrale / Caradisiac / L\'Argus / Auto Plus</label>'
+    +'<input class="set" id="ficheSourceUrl" type="url" inputmode="url" placeholder="https://…">'
+    +'<div class="rowbtns"><button class="btn secondary" id="ficheSourceAdd" type="button">Enregistrer cette source</button></div>'
     +rows
     +'<label class="set" for="ficheNote">Ma note globale /100 (saisie par moi, jamais inventée)</label><input class="set" id="ficheNote" type="number" min="0" max="100" value="'+(car.note==null?"":car.note)+'">'
     +'<label class="set" for="fichePrice">Prix d\'occasion constaté (€, saisi par moi)</label><input class="set" id="fichePrice" type="number" min="0" value="'+(car.price==null?"":car.price)+'">'
@@ -424,8 +466,16 @@ function openFiche(id){
   $("#ficheModal").classList.add("open");
   document.querySelectorAll("#ficheSheet [data-field]").forEach(el=>el.onclick=()=>{
     const f=car.fields[el.dataset.field];
-    toast(f&&f.source?("Source : "+f.source+" · "+(f.date||"date non renseignée")):"Aucune source : à vérifier");
+    toast(f&&f.source?("Source : "+f.source+(f.sourceType&&SOURCE_TYPES[f.sourceType]?" ("+SOURCE_TYPES[f.sourceType]+")":"")+" · "+(f.date||"date non renseignée")):"Aucune source fiable : à vérifier");
   });
+  $("#ficheSourceAdd").onclick=()=>{
+    const url=$("#ficheSourceUrl").value.trim();
+    if(!/^https?:\/\//i.test(url)){toast("Colle un lien complet commençant par https://");return;}
+    if(!Array.isArray(car.sources))car.sources=[];
+    const type=classifySource(url);
+    car.sources.push({url,type,date:today()});
+    save();toast("✓ Source enregistrée : "+(SOURCE_TYPES[type]||type));openFiche(car.id);
+  };
   $("#ficheClose").onclick=()=>$("#ficheModal").classList.remove("open");
   $("#ficheSave").onclick=()=>{
     const n=$("#ficheNote").value,p=$("#fichePrice").value;
@@ -487,6 +537,51 @@ $("#importFile").addEventListener("change",async(e)=>{
   e.target.value="";
 });
 
+/* ---------- Import d'une fiche vérifiée par Néo ---------- */
+function importVerifiedFiche(data){
+  const fiche=data&&data.fiche?data.fiche:data;
+  if(!fiche||typeof fiche!=="object")throw new Error("JSON invalide : fiche absente");
+  const name=fiche.name||fiche.nom||((fiche.marque||"")+" "+(fiche.modele||"")).trim();
+  if(!name)throw new Error("fiche invalide : nom du modèle absent");
+  const fieldsIn=fiche.fields||fiche.caracteristiques||{};
+  if(typeof fieldsIn!=="object"||Array.isArray(fieldsIn))throw new Error("fiche invalide : caractéristiques absentes");
+  const allowedLabels=["verifie","rapporte","estime","a-verifier"];
+  const clean={};
+  for(const [k] of FIELD_DEFS){
+    const f=fieldsIn[k];if(f==null)continue;
+    const obj=(typeof f==="object")?f:{value:f};
+    if(obj.value==null)continue;
+    const label=allowedLabels.includes(obj.label||obj.etiquette)?(obj.label||obj.etiquette):"rapporte";
+    clean[k]={value:String(obj.value),label,source:obj.source?String(obj.source):"fiche vérifiée par Néo",sourceType:SOURCE_TYPES[obj.sourceType]?obj.sourceType:classifySource(obj.sourceUrl||obj.url||""),date:obj.date||today()};
+    if(obj.sourceUrl||obj.url)clean[k].sourceUrl=obj.sourceUrl||obj.url;
+  }
+  if(!Object.keys(clean).length)throw new Error("fiche invalide : aucune caractéristique renseignée");
+  const version=fiche.versionQuery||fiche.version||"";
+  const id=fiche.id||carId(name,version);
+  let car=findCar(id)||state.cars.find(c=>norm(c.name)===norm(name)&&norm(c.versionQuery||"")===norm(version));
+  let created=false,filled=0,kept=0;
+  if(!car){car={id,name,versionQuery:version,brand:fiche.brand||fiche.marque||name.split(" ")[0],country:fiche.country||null,sourceUrl:null,extract:"",fields:emptyFields(),sources:[],inList:true,fav:false,mine:false,note:null,price:null,addedAt:today()};state.cars.push(car);created=true;}
+  if(!car.fields)car.fields=emptyFields();
+  if(!Array.isArray(car.sources))car.sources=[];
+  for(const k of Object.keys(clean)){
+    if(car.fields[k]&&car.fields[k].value!=null){kept++;continue;}
+    car.fields[k]=clean[k];filled++;
+    if(clean[k].sourceUrl&&!car.sources.some(x=>x.url===clean[k].sourceUrl))car.sources.push({url:clean[k].sourceUrl,type:clean[k].sourceType,date:clean[k].date});
+  }
+  if(Array.isArray(fiche.sources))for(const x of fiche.sources){const url=typeof x==="string"?x:x&&x.url;if(url&&!car.sources.some(y=>y.url===url))car.sources.push({url,type:SOURCE_TYPES[x.type]?x.type:classifySource(url),date:x.date||today()});}
+  save();renderAll();
+  return {name,created,filled,kept};
+}
+function runFicheImport(text){
+  try{
+    const r=importVerifiedFiche(JSON.parse(text));
+    $("#ficheImportInfo").textContent="Fiche « "+r.name+" » "+(r.created?"créée dans ta liste":"fusionnée")+" : "+r.filled+" caractéristique(s) ajoutée(s), "+r.kept+" valeur(s) à toi conservée(s).";
+    toast("✓ Fiche vérifiée importée : "+r.name);
+  }catch(err){$("#ficheImportInfo").textContent="Import refusé, rien n'a été enregistré : "+err.message;}
+}
+$("#ficheImportBtn").onclick=()=>{const t=$("#ficheImportText").value.trim();if(!t){$("#ficheImportInfo").textContent="Colle d'abord le JSON de la fiche vérifiée.";return;}runFicheImport(t);};
+$("#ficheImportFile").addEventListener("change",async(e)=>{const f=e.target.files[0];if(f)runFicheImport(await f.text());e.target.value="";});
+
 /* ---------- Modèles de départ et rendu ---------- */
 async function loadStarters(){
   try{
@@ -501,7 +596,7 @@ function renderStarters(){
     +starters.map(m=>{
       const name=m.marque+" "+m.modele;const car={id:carId(name,m.version),name,versionQuery:m.version,brand:m.marque,country:BRAND_COUNTRY[norm(m.marque)]||null,sourceUrl:null,extract:"",lang:null};
       if(!lastResults.some(c=>c.id===car.id))lastResults.push(car);
-      return '<article class="card"><h3>'+esc(name)+'</h3><span class="badge">'+esc(m.version)+"</span>"+(car.country?'<span class="badge">'+esc(car.country)+"</span>":"")+actionButtons(car)+"</article>";
+      return '<article class="card"><h3>'+esc(name)+'</h3><span class="badge">'+esc(m.version)+"</span>"+(car.country?'<span class="badge">'+esc(car.country)+"</span>":"")+reliableSourcesHTML(name,m.version,m.marque)+actionButtons(car)+"</article>";
     }).join("");
   bindActionButtons(box);
 }
