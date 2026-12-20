@@ -1,4 +1,4 @@
-const CACHE = "my-sport-car-v3-2026-12-20";
+const CACHE = "my-sport-car-v4-2026-12-20";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./cars.json"];
 
 self.addEventListener("install", (event) => {

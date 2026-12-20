@@ -425,7 +425,11 @@ function toggleFlag(carLike,flag,forceOn){
     enrich(car);
   }
   car[flag]=forceOn?true:!car[flag];
-  if(!car.inList&&!car.fav&&!car.mine){state.cars=state.cars.filter(c=>c.id!==car.id);state.compare=state.compare.filter(id=>id!==car.id);}
+  if(!car.inList&&!car.fav&&!car.mine){
+    const hasData=(car.fields&&Object.values(car.fields).some(f=>f&&f.value!=null))||(car.sources&&car.sources.length)||car.note!=null||car.price!=null||car.noteVerification;
+    if(!hasData)state.cars=state.cars.filter(c=>c.id!==car.id);
+    state.compare=state.compare.filter(id=>id!==car.id);
+  }
   save();renderAll();refreshResultButtons();
   const labels={inList:"ta liste",fav:"tes favoris",mine:"tes voitures"};
   toast(car[flag]?"✓ Ajoutée à "+labels[flag]+" : "+car.name:"Retirée de "+labels[flag]+" : "+car.name);
@@ -717,7 +721,7 @@ function runCatalogueImport(text){
 }
 $("#ficheImportBtn").onclick=()=>{const t=$("#ficheImportText").value.trim();if(!t){$("#ficheImportInfo").textContent="Colle d'abord le JSON du catalogue, ou choisis un fichier.";return;}runCatalogueImport(t);};
 $("#ficheImportFile").addEventListener("change",async(e)=>{const f=e.target.files[0];if(f)runCatalogueImport(await f.text());e.target.value="";});
-const APP_VERSION="Version du 20/12/2026 v3 — "+FIELD_DEFS.length+" champs reconnus";
+const APP_VERSION="Version du 20/12/2026 v4 — "+FIELD_DEFS.length+" champs reconnus";
 $("#appVersion").textContent=APP_VERSION+". Si ce texte n'apparaît pas, ton iPhone affiche encore une ancienne version en cache.";
 $("#appVersionHome").textContent=APP_VERSION;
 const VERIFIED_CATALOG_VERSION="2026-12-20-66-modeles-1179-caracteristiques";
@@ -794,7 +798,7 @@ async function loadStarters(){
   }catch(e){starters=[];}
   renderStarters();
 }
-let starterFilter="";
+let starterFilter="";let starterSort="catalogue";
 function starterCard(m){
   const name=m.marque+" "+m.modele;
   const car={id:carId(name,m.version),name,versionQuery:m.version,brand:m.marque,country:BRAND_COUNTRY[norm(m.marque)]||null,sourceUrl:null,extract:"",lang:null};
@@ -807,8 +811,13 @@ function starterCard(m){
 function renderStarterList(){
   const list=$("#starterList");if(!list)return;
   const q=norm(starterFilter);
-  const shown=q?starters.filter(m=>norm(m.marque+" "+m.modele+" "+(m.version||"")).includes(q)):starters;
-  $("#starterCount").textContent=shown.length+" modèle(s) affiché(s) sur "+starters.length+" au catalogue de départ élargi.";
+  let shown=q?starters.filter(m=>norm(m.marque+" "+m.modele+" "+(m.version||"")).includes(q)):starters.slice();
+  const beforeExcl=shown.length;
+  shown=shown.filter(m=>!excludedBy(m.marque));
+  const hiddenExcl=beforeExcl-shown.length;
+  if(starterSort==="az")shown.sort((a,b)=>(a.marque+" "+a.modele).localeCompare(b.marque+" "+b.modele,"fr"));
+  else if(starterSort==="za")shown.sort((a,b)=>(b.marque+" "+b.modele).localeCompare(a.marque+" "+a.modele,"fr"));
+  $("#starterCount").textContent=shown.length+" modèle(s) affiché(s) sur "+starters.length+" au catalogue de départ élargi."+(hiddenExcl?" "+hiddenExcl+" masqué(s) par tes exclusions marques/pays.":"");
   list.innerHTML=shown.length?shown.map(starterCard).join("")
     :'<div class="card"><p>Aucun modèle du catalogue ne correspond à « '+esc(starterFilter)+' ». Essaie un nom plus court, ou cherche-le sur internet ci-dessus.</p></div>';
   bindActionButtons(list);
@@ -818,8 +827,11 @@ function renderStarters(){
   box.innerHTML="<h3 style='margin:22px 0 4px'>Catalogue de départ élargi</h3>"
     +"<p class='hint'>Sportives et voitures plaisir candidates, noms et versions seulement, caractéristiques à vérifier. Ce n'est <strong>pas</strong> toutes les voitures existantes : aucune base gratuite exhaustive et fiable n'existe. Un toucher pour ajouter.</p>"
     +'<input class="set" id="starterFilter" type="search" inputmode="search" autocomplete="off" placeholder="Filtrer le catalogue : ex. Cayman, BMW, GTI…" value="'+esc(starterFilter)+'">'
+    +'<label class="set" for="starterSort">Trier le catalogue</label><select class="set" id="starterSort"><option value="catalogue">Ordre du catalogue</option><option value="az">Marque et modèle, A → Z</option><option value="za">Marque et modèle, Z → A</option></select>'
     +'<p class="hint" id="starterCount"></p><div id="starterList"></div>';
   $("#starterFilter").addEventListener("input",(e)=>{starterFilter=e.target.value;renderStarterList();});
+  const sortEl=$("#starterSort");sortEl.value=starterSort;
+  sortEl.addEventListener("change",(e)=>{starterSort=e.target.value;renderStarterList();});
   renderStarterList();
 }
 function renderAll(){
@@ -833,7 +845,7 @@ importVerifiedCatalogue(false);
 if("serviceWorker" in navigator){
   window.addEventListener("load",async()=>{
     try{
-      const reg=await navigator.serviceWorker.register("sw.js?v=2026-12-20-v3");
+      const reg=await navigator.serviceWorker.register("sw.js?v=2026-12-20-v4");
       if(reg&&reg.update)await reg.update();
     }catch(e){}
   });
