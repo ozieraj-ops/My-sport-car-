@@ -1,4 +1,4 @@
-const CACHE = "my-sport-car-v1";
+const CACHE = "my-sport-car-v2-2026-12-20";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./cars.json"];
 
 self.addEventListener("install", (event) => {
@@ -15,19 +15,25 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  // Les recherches internet passent toujours par le réseau, jamais par le cache.
   if (url.origin !== self.location.origin) return;
+  const networkFirst = event.request.mode === "navigate"
+    || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")
+    || url.pathname.endsWith("/fiches-verifiees.json") || url.pathname.endsWith("/cars.json");
+  if (networkFirst) {
+    event.respondWith(
+      fetch(event.request).then((response) => {
+        if (response.ok) { const copy = response.clone(); caches.open(CACHE).then((cache) => cache.put(event.request, copy)); }
+        return response;
+      }).catch(() => caches.match(event.request, { ignoreSearch: true }))
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cached) => {
-      const network = fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
+      const network = fetch(event.request).then((response) => {
+        if (response.ok) { const copy = response.clone(); caches.open(CACHE).then((cache) => cache.put(event.request, copy)); }
+        return response;
+      }).catch(() => cached);
       return cached || network;
     })
   );

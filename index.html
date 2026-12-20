@@ -31,7 +31,7 @@ section.tab.active{display:block}
 .btn:active{transform:scale(.98)}
 .btn.secondary{background:var(--card2);color:var(--text);border:1px solid var(--border)}
 .btn.small{padding:10px 12px;font-size:14px;min-height:44px}
-.hint{color:var(--muted);font-size:13px;line-height:1.45}
+.importinfo{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;font-size:15px;line-height:1.45}.hint{color:var(--muted);font-size:13px;line-height:1.45}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 0}
 .card h3{margin:0 0 4px;font-size:19px}
 .card p{margin:6px 0;color:var(--muted);font-size:14px;line-height:1.45}
@@ -135,6 +135,10 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
     <div class="card">
       <h3>Importer un catalogue de voitures (JSON)</h3>
       <p>Importe <strong>plusieurs fiches d'un coup</strong>, en <strong>fusion</strong> : les nouvelles voitures sont ajoutées à ta liste, celles déjà présentes sont complétées. <strong>Rien n'est jamais remplacé</strong> : tes listes, favoris, mes voitures, notes, prix et valeurs déjà renseignées sont conservés. Si une seule fiche du fichier est invalide, <strong>tout l'import est refusé</strong> et l'erreur précise s'affiche.</p>
+      <div class="rowbtns"><button class="btn" id="importVerifiedBtn" type="button" style="width:100%;font-size:17px;padding:16px">Importer le catalogue vérifié (66 modèles)</button></div>
+      <p class="hint">Le plus simple sur iPhone : ce bouton récupère le catalogue vérifié hébergé avec l'appli et l'importe en fusion, sans choisir de fichier.</p>
+      <p class="hint" id="appVersion"></p>
+      <div class="rowbtns"><button class="btn secondary" id="forceUpdateBtn" type="button">Forcer la mise à jour de l'appli</button></div>
       <p><strong>Comment faire :</strong> 1) touche « Choisir un fichier JSON » et sélectionne ton fichier, ou colle le JSON dans la zone ci-dessous puis touche « Importer le JSON collé ». 2) Lis le rapport : fiches créées, fusionnées, valeurs à toi conservées.</p>
       <p>Formats acceptés : une liste <code>[ {...}, {...} ]</code>, ou <code>{"fiches": [...]}</code>, ou <code>{"modeles": [...]}</code> comme le fichier <code>cars.json</code> de l'appli, ou une seule fiche. Une fiche sans caractéristiques est acceptée : ses champs restent « à vérifier ».</p>
       <p><strong>Obtenir des fiches vérifiées :</strong> demande à <strong>Néo</strong> en discussion, par lots de modèles. Il lit brochures officielles, La Centrale, Caradisiac, L'Argus et Auto Plus, puis te donne un JSON étiqueté source par source à importer ici. Aucune base gratuite exhaustive et fiable de « toutes les voitures existantes » n'existe : le catalogue ci-dessous est un catalogue de départ élargi, pas une liste exhaustive.</p>
@@ -162,7 +166,7 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
         <label class="btn secondary" for="ficheImportFile" style="display:inline-flex;align-items:center">Choisir un fichier JSON</label>
         <input id="ficheImportFile" type="file" accept="application/json,.json" hidden>
       </div>
-      <p class="hint" id="ficheImportInfo"></p>
+      <p class="hint importinfo" id="ficheImportInfo" role="alert"></p>
     </div>
     <div class="card">
       <h3>Mes données</h3>
@@ -172,7 +176,7 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
         <label class="btn secondary" for="importFile" style="display:inline-flex;align-items:center">Restaurer une sauvegarde (JSON)</label>
         <input id="importFile" type="file" accept="application/json,.json" hidden>
       </div>
-      <p class="hint" id="importInfo"></p>
+      <p class="hint importinfo" id="importInfo" role="alert"></p>
     </div>
     <div class="card">
       <h3>Installer sur l'iPhone</h3>
@@ -590,7 +594,7 @@ $("#importFile").addEventListener("change",async(e)=>{
     if(!confirm("Importer "+s.cars.length+" voiture(s) ? Tes listes actuelles seront remplacées."))return;
     state={cars:s.cars,compare:Array.isArray(s.compare)?s.compare:[],compareFields:Array.isArray(s.compareFields)?s.compareFields.filter(k=>FIELD_DEFS.some(([d])=>d===k)):[],settings:Object.assign(defaultState().settings,s.settings||{})};
     save();renderAll();fillSettings();$("#importInfo").textContent="Import réussi : "+s.cars.length+" voiture(s).";toast("✓ Import réussi");
-  }catch(err){$("#importInfo").textContent="Import refusé, rien n'a été enregistré : "+err.message;}
+  }catch(err){$("#importInfo").textContent="Import refusé, rien n'a été enregistré. Erreur complète : "+err.message;}
   e.target.value="";
 });
 
@@ -690,10 +694,31 @@ function runCatalogueImport(text){
     const r=importCatalogue(JSON.parse(text));
     $("#ficheImportInfo").textContent="Import en fusion réussi : "+r.total+" fiche(s) lue(s), "+r.created+" créée(s) dans ta liste, "+r.merged+" fusionnée(s) avec l'existant, "+r.filled+" caractéristique(s) ajoutée(s), "+r.kept+" valeur(s) à toi conservée(s). Tes listes, favoris et mes voitures sont inchangés.";
     toast("✓ Catalogue importé : "+r.created+" créée(s), "+r.merged+" fusionnée(s)");
-  }catch(err){$("#ficheImportInfo").textContent="Import refusé, rien n'a été enregistré : "+err.message;}
+  }catch(err){$("#ficheImportInfo").textContent="Import refusé, rien n'a été enregistré. Erreur complète : "+err.message;}
 }
 $("#ficheImportBtn").onclick=()=>{const t=$("#ficheImportText").value.trim();if(!t){$("#ficheImportInfo").textContent="Colle d'abord le JSON du catalogue, ou choisis un fichier.";return;}runCatalogueImport(t);};
 $("#ficheImportFile").addEventListener("change",async(e)=>{const f=e.target.files[0];if(f)runCatalogueImport(await f.text());e.target.value="";});
+const APP_VERSION="Version du 20/12/2026 — "+FIELD_DEFS.length+" champs reconnus";
+$("#appVersion").textContent=APP_VERSION+". Si ce texte n'apparaît pas, ton iPhone affiche encore une ancienne version en cache.";
+$("#importVerifiedBtn").onclick=async()=>{
+  const btn=$("#importVerifiedBtn");btn.disabled=true;btn.textContent="Import du catalogue vérifié en cours…";
+  try{
+    const r=await fetch("fiches-verifiees.json?maj="+Date.now(),{cache:"no-store"});
+    if(!r.ok)throw new Error("catalogue vérifié introuvable sur le serveur (HTTP "+r.status+"). Vérifie ta connexion, puis réessaie.");
+    const data=await r.json();
+    const res=importCatalogue(data);
+    $("#ficheImportInfo").textContent="Import en fusion réussi : "+res.total+" fiche(s) lue(s), "+res.created+" créée(s) dans ta liste, "+res.merged+" fusionnée(s) avec l'existant, "+res.filled+" caractéristique(s) ajoutée(s), "+res.kept+" valeur(s) à toi conservée(s). Tes listes, favoris et mes voitures sont inchangés.";
+    toast("✓ Catalogue vérifié importé : "+res.total+" modèles");
+  }catch(err){$("#ficheImportInfo").textContent="Import refusé, rien n'a été enregistré. Erreur complète : "+(err&&err.message?err.message:String(err));}
+  btn.disabled=false;btn.textContent="Importer le catalogue vérifié (66 modèles)";
+};
+$("#forceUpdateBtn").onclick=async()=>{
+  try{
+    if("caches" in window){const keys=await caches.keys();await Promise.all(keys.map(k=>caches.delete(k)));}
+    if("serviceWorker" in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()));}
+  }catch(e){}
+  location.replace(location.pathname+"?maj="+Date.now());
+};
 $("#copyExampleBtn").onclick=async()=>{
   const txt=$("#catalogueExample").textContent;
   try{await navigator.clipboard.writeText(txt);toast("✓ Exemple copié");}
