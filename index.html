@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MY SPORT CAR</title>
+<meta name="description" content="Chercher un modèle de voiture et l'ajouter à sa liste, en favori ou dans ses voitures, en un toucher.">
+<meta name="theme-color" content="#101014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MY SPORT CAR">
+<style>
+:root{--bg:#101014;--card:#1b1b21;--card2:#23232b;--text:#f4f4f5;--muted:#a1a1aa;--accent:#e63946;--ok:#2fbf71;--warn:#f5a623;--border:#33333d;--radius:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{padding:18px 16px 6px}
+h1{margin:0;font-size:26px;letter-spacing:.5px}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:14px;margin:4px 0 0}
+main{padding:10px 14px 20px;max-width:720px;margin:0 auto}
+section.tab{display:none}
+section.tab.active{display:block}
+.searchbox{display:flex;gap:8px;margin:10px 0}
+.searchbox input{flex:1;min-width:0;font-size:18px;padding:16px;border-radius:var(--radius);border:2px solid var(--border);background:var(--card);color:var(--text)}
+.searchbox input:focus{outline:none;border-color:var(--accent)}
+.btn{appearance:none;border:0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:600;background:var(--accent);color:#fff;cursor:pointer;min-height:52px}
+.btn:active{transform:scale(.98)}
+.btn.secondary{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.btn.small{padding:10px 12px;font-size:14px;min-height:44px}
+.hint{color:var(--muted);font-size:13px;line-height:1.45}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 0}
+.card h3{margin:0 0 4px;font-size:19px}
+.card p{margin:6px 0;color:var(--muted);font-size:14px;line-height:1.45}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;margin:2px 4px 2px 0;background:var(--card2);border:1px solid var(--border);color:var(--muted)}
+.badge.warn{color:#111;background:var(--warn);border-color:var(--warn)}
+.badge.ok{color:#fff;background:var(--ok);border-color:var(--ok)}
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.actions .btn{padding:14px 4px;font-size:15px}
+.actions .btn.done{background:var(--ok)}
+.actions .btn.fav.done{background:#b8860b}
+.actions .btn.mine.done{background:#2563eb}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(20,20,25,.97);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav.tabs button{appearance:none;background:none;border:0;color:var(--muted);font-size:12px;font-weight:600;padding:10px 2px 12px;cursor:pointer;min-height:60px}
+nav.tabs button .ico{display:block;font-size:21px;line-height:1.15}
+nav.tabs button.active{color:#fff}
+nav.tabs button.active .ico{color:var(--accent)}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--ok);color:#fff;font-weight:700;padding:14px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty{text-align:center;color:var(--muted);padding:34px 12px;line-height:1.55}
+.field{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:15px}
+.field:last-child{border-bottom:0}
+.field .k{color:var(--muted)}
+.field .v{text-align:right;font-weight:600;cursor:pointer}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.tag.verifie{background:#14532d;color:#bbf7d0}.tag.rapporte{background:#1e3a5f;color:#bfdbfe}
+.tag.estime{background:#713f12;color:#fde68a}.tag.a-verifier{background:#3f3f46;color:#d4d4d8}
+label.set{display:block;margin:14px 0 4px;font-size:14px;color:var(--muted);font-weight:600}
+input.set,textarea.set{width:100%;font-size:17px;padding:13px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text)}
+.switchrow{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);font-size:16px}
+.switchrow input{width:26px;height:26px;accent-color:var(--accent)}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px}
+table.cmp th,table.cmp td{border:1px solid var(--border);padding:9px;text-align:left;vertical-align:top}
+table.cmp th{background:var(--card2)}
+a{color:#7dd3fc}
+.suggest{display:inline-block;margin:4px 4px 0 0}
+details{margin:10px 0}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:20;display:none;overflow:auto;padding:14px}
+.modal.open{display:block}
+.modal .sheet{background:var(--card);border-radius:20px;max-width:680px;margin:24px auto;padding:20px}
+@media (max-width:380px){.actions .btn{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>MY <span>SPORT</span> CAR</h1>
+  <p class="sub">Cherche un modèle, ajoute-le en un toucher.</p>
+</header>
+<main>
+  <section class="tab active" id="tab-rechercher">
+    <form class="searchbox" id="searchForm">
+      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Ex. Clio 3 phase 2 1,5 dci 75cv expression Clim">
+      <button class="btn" type="submit">Chercher</button>
+    </form>
+    <p class="hint">Tape comme dans une annonce : marque, modèle, génération, moteur, puissance, finition. La recherche interroge internet (Wikipédia). Seule ta requête est envoyée aux sources, aucune donnée personnelle. Tes listes restent sur ton téléphone.</p>
+    <div id="searchInfo"></div>
+    <div id="results"></div>
+    <div id="starters"></div>
+  </section>
+
+  <section class="tab" id="tab-liste"><div id="listListe"></div></section>
+  <section class="tab" id="tab-favoris"><div id="listFavoris"></div></section>
+  <section class="tab" id="tab-mesvoitures"><div id="listMesVoitures"></div></section>
+
+  <section class="tab" id="tab-plus">
+    <div class="card">
+      <h3>Comparer</h3>
+      <p>Coche « Comparer » sur 2 à 4 voitures de tes listes, puis reviens ici.</p>
+      <div id="compareBox"></div>
+    </div>
+    <div class="card">
+      <h3>Mon profil et mon budget</h3>
+      <p>Tout est modifiable et sauvegardé sur ton téléphone.</p>
+      <label class="set" for="setBudgetIdeal">Budget idéal (€)</label>
+      <input class="set" id="setBudgetIdeal" type="number" inputmode="numeric">
+      <label class="set" for="setBudgetMax">Budget maximum (€)</label>
+      <input class="set" id="setBudgetMax" type="number" inputmode="numeric">
+      <label class="set" for="setReserve">Réserve à conserver (€)</label>
+      <input class="set" id="setReserve" type="number" inputmode="numeric">
+      <p class="hint" id="budgetDispo"></p>
+      <label class="set" for="setKm">Kilomètres par an</label>
+      <input class="set" id="setKm" type="number" inputmode="numeric">
+      <label class="set" for="setCircuit">Journées circuit par an</label>
+      <input class="set" id="setCircuit" type="number" inputmode="numeric">
+      <div class="switchrow"><span>Diesel exclu</span><input type="checkbox" id="setDiesel"></div>
+      <div class="switchrow"><span>Boîte automatique obligatoire</span><input type="checkbox" id="setAuto"></div>
+      <label class="set" for="setExclMarques">Marques à exclure (séparées par des virgules)</label>
+      <input class="set" id="setExclMarques" type="text" placeholder="Ex. Nissan, Ford">
+      <label class="set" for="setExclPays">Pays d'origine à exclure (séparés par des virgules)</label>
+      <input class="set" id="setExclPays" type="text" placeholder="Ex. Allemagne, Japon">
+      <div class="rowbtns"><button class="btn" id="saveSettings" type="button">Enregistrer</button></div>
+    </div>
+    <div class="card">
+      <h3>Mes données</h3>
+      <p>Exporte ou importe toutes tes listes et réglages en JSON. Rien n'est envoyé sur internet.</p>
+      <div class="rowbtns">
+        <button class="btn secondary" id="exportBtn" type="button">Exporter (JSON)</button>
+        <label class="btn secondary" for="importFile" style="display:inline-flex;align-items:center">Importer (JSON)</label>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="hint" id="importInfo"></p>
+    </div>
+    <div class="card">
+      <h3>Installer sur l'iPhone</h3>
+      <p>1. Ouvre cette page dans <strong>Safari</strong>.<br>2. Touche <strong>Partager</strong> (carré avec flèche).<br>3. Choisis <strong>« Sur l'écran d'accueil »</strong>, puis <strong>Ajouter</strong>.<br>L'appli s'ouvre ensuite comme une application, et fonctionne hors ligne pour tes listes.</p>
+    </div>
+    <div class="card">
+      <h3>À propos et limites</h3>
+      <p>La recherche identifie le modèle sur Wikipédia et remplit les caractéristiques présentes dans les sources, étiquetées <span class="tag rapporte">rapporté</span> avec source et date au toucher. Ce qui n'est dans aucune source reste <span class="tag a-verifier">à vérifier</span> : fiabilité, défauts récurrents, prix d'occasion et notes ne sont jamais inventés ni déduits automatiquement. Il n'existe pas une base unique nationale et internationale complète et gratuite. Aucune annonce en temps réel, aucune vente. Tes données restent dans le navigateur de ton téléphone.</p>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="ficheModal"><div class="sheet" id="ficheSheet"></div></div>
+<div id="toast" role="status"></div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="rechercher" class="active"><span class="ico">🔍</span>Rechercher</button>
+  <button data-tab="liste"><span class="ico">☰</span>Ma liste</button>
+  <button data-tab="favoris"><span class="ico">☆</span>Favoris</button>
+  <button data-tab="mesvoitures"><span class="ico">🚗</span>Mes voitures</button>
+  <button data-tab="plus"><span class="ico">＋</span>Plus</button>
+</nav>
+
+<script>
+"use strict";
+const $ = (s, r) => (r || document).querySelector(s);
+const norm = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/(\d),(\d)/g, "$1.$2").replace(/[^a-z0-9. ]+/g, " ").replace(/\s+/g, " ").trim();
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today = () => new Date().toISOString().slice(0, 10);
+
+const BRAND_COUNTRY = {renault:"France",peugeot:"France",citroen:"France",ds:"France",alpine:"France",bugatti:"France",bmw:"Allemagne",mini:"Allemagne",audi:"Allemagne",volkswagen:"Allemagne",porsche:"Allemagne",mercedes:"Allemagne","mercedes-benz":"Allemagne",opel:"Allemagne",toyota:"Japon",nissan:"Japon",honda:"Japon",mazda:"Japon",subaru:"Japon",lexus:"Japon",suzuki:"Japon",mitsubishi:"Japon",hyundai:"Corée du Sud",kia:"Corée du Sud",ford:"États-Unis",tesla:"États-Unis",chevrolet:"États-Unis",jeep:"États-Unis",fiat:"Italie",abarth:"Italie",alfa:"Italie",ferrari:"Italie",lamborghini:"Italie",maserati:"Italie",seat:"Espagne",cupra:"Espagne",skoda:"Tchéquie",volvo:"Suède",mg:"Chine",jaguar:"Royaume-Uni","land rover":"Royaume-Uni",aston:"Royaume-Uni",lotus:"Royaume-Uni"};
+const MODEL_BRAND = {clio:"renault",megane:"renault",twingo:"renault",captur:"renault",golf:"volkswagen",polo:"volkswagen",mustang:"ford",fiesta:"ford",focus:"ford",mx5:"mazda","mx-5":"mazda",cayman:"porsche","911":"porsche",gt86:"toyota",gr86:"toyota",supra:"toyota",yaris:"toyota",corolla:"toyota","370z":"nissan","350z":"nissan",gtr:"nissan",civic:"honda",a110:"alpine","500":"fiat",panda:"fiat",ibiza:"seat",leon:"seat",octavia:"skoda",fabia:"skoda","208":"peugeot","308":"peugeot","2008":"peugeot",c3:"citroen",c4:"citroen",astra:"opel",corsa:"opel",i30:"hyundai",ceed:"kia",swift:"suzuki",jimny:"suzuki"};
+const FIELD_DEFS = [["motorisation","Motorisation"],["code_moteur","Code moteur"],["puissance_ch","Puissance"],["couple_nm","Couple"],["boite","Boîte"],["poids_kg","Poids"],["zero_cent_s","0 à 100 km/h"],["conso_l100","Consommation"],["coffre_l","Coffre"],["places","Places"],["annees","Années"],["defauts","Défauts récurrents"],["prix_occasion","Prix d'occasion"]];
+
+let state = load();
+let starters = [];
+let lastResults = [];
+
+function defaultState(){return {cars:[],compare:[],settings:{budgetIdeal:20000,budgetMax:30000,reserve:5000,km:6000,circuit:2,dieselExcluded:true,autoRequired:true,excludeBrands:[],excludeCountries:[]}};}
+function load(){try{const raw=localStorage.getItem("my-sport-car-v1");if(!raw)return defaultState();const s=JSON.parse(raw);const d=defaultState();return {cars:Array.isArray(s.cars)?s.cars:[],compare:Array.isArray(s.compare)?s.compare:[],settings:Object.assign(d.settings,s.settings||{})};}catch(e){return defaultState();}}
+function save(){try{localStorage.setItem("my-sport-car-v1",JSON.stringify(state));}catch(e){}}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600);}
+
+/* ---------- Onglets ---------- */
+$("#tabs").addEventListener("click",(e)=>{const b=e.target.closest("button[data-tab]");if(!b)return;showTab(b.dataset.tab);});
+function showTab(name){document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("active",s.id==="tab-"+name));window.scrollTo(0,0);renderAll();}
+
+/* ---------- Décomposition d'une saisie type annonce ---------- */
+const ROMAN={1:"I",2:"II",3:"III",4:"IV",5:"V",6:"VI",7:"VII",8:"VIII"};
+function parseQuery(raw){
+  const q=" "+norm(raw)+" ";
+  const parts={raw:raw.trim(),brand:null,model:null,generation:null,phase:null,engine:null,power:null,diesel:/\b(dci|hdi|tdi|cdi|crdi|d4d|diesel|bluehdi|jtd|multijet)\b/.test(q),manual:/\b(manuelle|bvm|mecanique)\b/.test(q),auto:/\b(auto|automatique|bva|dsg|pdk|edc|cvt|s tronic|tiptronic)\b/.test(q)};
+  const pm=q.match(/\b(\d{2,4})\s?(cv|ch|hp)\b/); if(pm)parts.power=pm[1]+" ch";
+  const em=q.match(/\b(\d)[.,](\d)\s?([a-z]{2,5})?\b/); if(em)parts.engine=em[1]+"."+em[2]+(em[3]?" "+em[3]:"");
+  const ph=q.match(/\bphase\s?(\d)\b/); if(ph)parts.phase="phase "+ph[1];
+  const tokens=norm(raw).split(" ").filter(Boolean);
+  for(const t of tokens){if(BRAND_COUNTRY[t]){parts.brand=t;break;}}
+  const skip=new Set(["phase","clim","expression","dynamique","intens","gt","line","sport","premium","business","limited","edition","pack","option","options"]);
+  for(const t of tokens){
+    if(t===parts.brand||skip.has(t))continue;
+    if(/^\d{2,4}$/.test(t)&&parts.power)continue;
+    if(/^\d[.,]\d$/.test(t))continue;
+    if(/^(dci|hdi|tdi|cdi|crdi|diesel|cv|ch)$/.test(t))continue;
+    parts.model=t;break;
+  }
+  if(!parts.brand&&parts.model&&MODEL_BRAND[parts.model])parts.brand=MODEL_BRAND[parts.model];
+  const mi=tokens.indexOf(parts.model);
+  if(mi>=0&&tokens[mi+1]&&/^[1-8]$/.test(tokens[mi+1]))parts.generation=ROMAN[tokens[mi+1]];
+  if(!parts.generation){const gm=q.match(/\b(i{1,3}|iv|v|vi{1,3})\b/);if(gm&&mi>=0)parts.generation=gm[1].toUpperCase();}
+  return parts;
+}
+function wideningQueries(p){
+  const cap=(s)=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+  const brand=cap(p.brand),model=p.model?p.model.toUpperCase()===p.model?p.model:cap(p.model):"";
+  const list=[];
+  const add=(label,q)=>{if(q&&!list.some(x=>norm(x.q)===norm(q)))list.push({label,q});};
+  add("requête complète",p.raw);
+  if(brand&&model&&p.generation)add("marque + modèle + génération",brand+" "+model+" "+p.generation);
+  if(model&&p.generation)add("modèle + génération",model+" "+p.generation);
+  if(brand&&model)add("marque + modèle",brand+" "+model);
+  if(model)add("modèle seul",model);
+  return list;
+}
+
+/* ---------- Recherche internet Wikipédia ---------- */
+async function wikiSearch(lang,query){
+  const url="https://"+lang+".wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(query)+"&gsrlimit=8&prop=extracts|info&exintro=1&explaintext=1&exsentences=2&inprop=url&format=json&origin=*";
+  const r=await fetch(url); if(!r.ok)throw new Error("HTTP "+r.status);
+  const data=await r.json();
+  const pages=data&&data.query&&data.query.pages?Object.values(data.query.pages):[];
+  return pages.sort((a,b)=>(a.index||99)-(b.index||99)).map(p=>({title:p.title,extract:(p.extract||"").trim(),url:p.fullurl||("https://"+lang+".wikipedia.org/wiki/"+encodeURIComponent(p.title.replace(/ /g,"_"))),lang}));
+}
+async function searchInternet(raw){
+  const parts=parseQuery(raw);
+  const steps=wideningQueries(parts);
+  const tried=[];
+  for(const step of steps){
+    tried.push(step.label+" : « "+step.q+" »");
+    let found=[];
+    try{found=await wikiSearch("fr",step.q);}catch(e){/* on essaie l'étape suivante */}
+    if(parts.model){const m=norm(parts.model);const rel=found.filter(r=>norm(r.title).includes(m));if(rel.length)found=rel;}
+    if(found.length)return {parts,tried,used:step,results:found.slice(0,6)};
+  }
+  try{
+    const en=await wikiSearch("en",steps.length?steps[steps.length-1].q:raw);
+    if(en.length)return {parts,tried:tried.concat(["Wikipédia anglais"]),used:{label:"Wikipédia anglais",q:raw},results:en.slice(0,6)};
+  }catch(e){}
+  return {parts,tried,used:null,results:[]};
+}
+
+function profileWarning(partsOrName){
+  const s=state.settings;const txt=typeof partsOrName==="string"?norm(partsOrName):"";
+  const diesel=typeof partsOrName==="string"?/\b(dci|hdi|tdi|cdi|diesel)\b/.test(txt):partsOrName.diesel;
+  const manual=typeof partsOrName==="string"?/\b(manuelle|bvm)\b/.test(txt):partsOrName.manual;
+  const warns=[];
+  if(s.dieselExcluded&&diesel)warns.push("Diesel : contraire à ton profil (diesel exclu)");
+  if(s.autoRequired&&manual)warns.push("Boîte manuelle : contraire à ton profil (automatique obligatoire)");
+  return warns;
+}
+function excludedBy(brand){
+  const s=state.settings;if(!brand)return null;
+  if(s.excludeBrands.map(norm).includes(norm(brand)))return "marque exclue : "+brand;
+  const country=BRAND_COUNTRY[norm(brand)];
+  if(country&&s.excludeCountries.map(norm).includes(norm(country)))return "pays exclu : "+country;
+  return null;
+}
+function findCar(id){return state.cars.find(c=>c.id===id);}
+function carId(name,version){return norm(name+" "+(version||"")).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
+
+function actionButtons(car){
+  const c=findCar(car.id)||{};
+  return '<div class="actions">'
+    +'<button class="btn '+(c.inList?"done":"")+'" data-act="inList" data-id="'+esc(car.id)+'">'+(c.inList?"✓ Ma liste":"+ Ma liste")+"</button>"
+    +'<button class="btn fav '+(c.fav?"done":"")+'" data-act="fav" data-id="'+esc(car.id)+'">'+(c.fav?"★ Favori":"☆ Favori")+"</button>"
+    +'<button class="btn mine '+(c.mine?"done":"")+'" data-act="mine" data-id="'+esc(car.id)+'">'+(c.mine?"✓ Mes voitures":"🚗 Mes voitures")+"</button>"
+    +"</div>";
+}
+function resultCard(r,parts){
+  const brand=parts.brand?parts.brand.charAt(0).toUpperCase()+parts.brand.slice(1):(r.title.split(" ")[0]||"");
+  const version=parts.raw&&norm(parts.raw)!==norm(r.title)?parts.raw:"";
+  const id=carId(r.title,version);
+  const car={id,name:r.title,versionQuery:version,brand,country:BRAND_COUNTRY[norm(brand)]||null,sourceUrl:r.url,extract:r.extract,lang:r.lang};
+  lastResults.push(car);
+  const warns=profileWarning(parts);
+  return '<article class="card"><h3>'+esc(r.title)+"</h3>"
+    +(version?'<span class="badge">version demandée : '+esc(version)+"</span>":"")
+    +(car.country?'<span class="badge">'+esc(car.country)+"</span>":"")
+    +warns.map(w=>'<span class="badge warn">'+esc(w)+"</span>").join("")
+    +(r.extract?"<p>"+esc(r.extract)+"</p>":"")
+    +'<p><a href="'+esc(r.url)+'" target="_blank" rel="noopener">Source : Wikipédia ('+esc(r.lang)+")</a></p>"
+    +actionButtons(car)+"</article>";
+}
+
+$("#searchForm").addEventListener("submit",async(e)=>{
+  e.preventDefault();
+  const raw=$("#q").value.trim();
+  const info=$("#searchInfo"),box=$("#results");
+  if(!raw){info.innerHTML='<div class="card"><p>Tape un modèle, par exemple « Alpine A110 » ou une version complète comme dans une annonce.</p></div>';return;}
+  info.innerHTML='<div class="card"><p>Recherche internet en cours…</p></div>';box.innerHTML="";lastResults=[];
+  let out;
+  try{out=await searchInternet(raw);}
+  catch(err){info.innerHTML='<div class="card"><h3>Recherche impossible</h3><p>Pas de connexion ou source injoignable. Tes listes restent disponibles hors ligne.</p><div class="rowbtns"><button class="btn" type="button" id="retrySearch">Réessayer</button></div></div>';$("#retrySearch").onclick=()=>$("#searchForm").requestSubmit();return;}
+  const p=out.parts;
+  const understood=[p.brand,p.model,p.generation,p.phase,p.engine,p.power].filter(Boolean).join(" · ");
+  let html='<div class="card"><p><strong>Compris :</strong> '+esc(understood||raw)+"</p><p><strong>Cherché :</strong> "+esc(out.tried.join(" → "))+"</p>";
+  if(out.used&&out.tried.length>1)html+="<p>La version exacte n'est le titre d'aucune page : recherche élargie automatiquement, ta version précise est conservée à l'ajout.</p>";
+  html+="</div>";
+  if(!out.results.length){
+    const sugg=[];
+    if(p.brand&&p.model)sugg.push(p.brand+" "+p.model);
+    if(p.model)sugg.push(p.model);
+    info.innerHTML=html+'<div class="card"><h3>Aucun résultat</h3><p>« '+esc(raw)+" » n'a rien donné sur Wikipédia, même en élargissant. Essaie le nom du modèle seul, ou une de ces recherches :</p>"
+      +sugg.map(s=>'<button class="btn secondary small suggest" type="button" data-suggest="'+esc(s)+'">'+esc(s)+"</button>").join("")
+      +'<p>Tu peux aussi ajouter ce modèle tel quel, caractéristiques à vérifier :</p><div class="rowbtns"><button class="btn" type="button" id="addRaw">+ Ajouter « '+esc(raw)+' » à ma liste</button></div></div>';
+    box.innerHTML="";
+    document.querySelectorAll("[data-suggest]").forEach(b=>b.onclick=()=>{$("#q").value=b.dataset.suggest;$("#searchForm").requestSubmit();});
+    $("#addRaw").onclick=()=>{const car={id:carId(raw,""),name:raw,versionQuery:raw,brand:p.brand||"",country:p.brand?BRAND_COUNTRY[p.brand]:null,sourceUrl:null,extract:"",lang:null};lastResults.push(car);toggleFlag(car,"inList",true);};
+    return;
+  }
+  let hidden=0;const cards=[];
+  for(const r of out.results){
+    const brand=p.brand||r.title.split(" ")[0];
+    if(excludedBy(brand)){hidden++;continue;}
+    cards.push(resultCard(r,p));
+  }
+  info.innerHTML=html+(hidden?'<div class="card"><p>'+hidden+" résultat(s) masqué(s) par tes exclusions marques/pays (réglables dans Plus).</p></div>":"");
+  box.innerHTML=cards.join("")||'<div class="card"><p>Tous les résultats sont masqués par tes exclusions. Modifie-les dans Plus.</p></div>';
+  bindActionButtons(box);
+});
+
+/* ---------- Ajout en un toucher + enrichissement en arrière-plan ---------- */
+function emptyFields(){const f={};for(const [k] of FIELD_DEFS)f[k]={value:null,label:"a-verifier",source:null,date:null};return f;}
+function toggleFlag(carLike,flag,forceOn){
+  let car=findCar(carLike.id);
+  if(!car){
+    car={id:carLike.id,name:carLike.name,versionQuery:carLike.versionQuery||"",brand:carLike.brand||"",country:carLike.country||null,sourceUrl:carLike.sourceUrl||null,extract:carLike.extract||"",fields:emptyFields(),inList:false,fav:false,mine:false,note:null,price:null,addedAt:today()};
+    state.cars.push(car);
+    enrich(car);
+  }
+  car[flag]=forceOn?true:!car[flag];
+  if(!car.inList&&!car.fav&&!car.mine){state.cars=state.cars.filter(c=>c.id!==car.id);state.compare=state.compare.filter(id=>id!==car.id);}
+  save();renderAll();refreshResultButtons();
+  const labels={inList:"ta liste",fav:"tes favoris",mine:"tes voitures"};
+  toast(car[flag]?"✓ Ajoutée à "+labels[flag]+" : "+car.name:"Retirée de "+labels[flag]+" : "+car.name);
+}
+function bindActionButtons(root){
+  root.querySelectorAll("[data-act]").forEach(b=>{
+    b.onclick=()=>{
+      const car=lastResults.find(c=>c.id===b.dataset.id)||findCar(b.dataset.id);
+      if(car)toggleFlag(car,b.dataset.act);
+    };
+  });
+}
+function refreshResultButtons(){
+  document.querySelectorAll("#results [data-act], #starters [data-act]").forEach(b=>{
+    const c=findCar(b.dataset.id)||{};const act=b.dataset.act;
+    b.classList.toggle("done",!!c[act]);
+    b.textContent=c[act]?(act==="fav"?"★ Favori":act==="mine"?"✓ Mes voitures":"✓ Ma liste"):(act==="fav"?"☆ Favori":act==="mine"?"🚗 Mes voitures":"+ Ma liste");
+  });
+}
+
+async function enrich(car){
+  if(!car.sourceUrl)return;
+  try{
+    const lang=car.sourceUrl.includes("en.wikipedia.org")?"en":"fr";
+    const title=decodeURIComponent(car.sourceUrl.split("/wiki/")[1]||car.name.replace(/ /g,"_"));
+    const url="https://"+lang+".wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&rvsection=0&titles="+encodeURIComponent(title)+"&format=json&origin=*";
+    const r=await fetch(url);if(!r.ok)return;
+    const data=await r.json();const pages=data&&data.query&&data.query.pages?Object.values(data.query.pages):[];
+    const text=pages.length&&pages[0].revisions&&pages[0].revisions[0]?(pages[0].revisions[0].slots?pages[0].revisions[0].slots.main["*"]:pages[0].revisions[0]["*"]):"";
+    if(!text)return;
+    const grab=(names)=>{for(const n of names){const m=text.match(new RegExp("\\|\\s*"+n+"\\s*=\\s*([^\\n|]+)","i"));if(m){const v=m[1].replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g,"$1").replace(/<[^>]+>/g,"").replace(/\{\{[^}]+\}\}/g,"").trim();if(v&&v.length<120)return v;}}return null;};
+    const map={motorisation:grab(["moteur","motorisation","engine"]),puissance_ch:grab(["puissance","power"]),couple_nm:grab(["couple","torque"]),boite:grab(["transmission","boîte de vitesses","boite de vitesses","gearbox"]),poids_kg:grab(["poids","masse","weight","curb weight"]),coffre_l:grab(["coffre","volume du coffre","boot"]),places:grab(["places","nombre de places","seats"]),annees:grab(["années de production","annees de production","production","années","years"]),zero_cent_s:grab(["0 à 100","accélération","acceleration"]),conso_l100:grab(["consommation","consommation mixte"])};
+    let changed=false;
+    for(const k of Object.keys(map)){if(map[k]&&!car.fields[k].value){car.fields[k]={value:map[k],label:"rapporte",source:"Wikipédia ("+lang+")",date:today()};changed=true;}}
+    if(changed){save();renderAll();}
+  }catch(e){/* hors ligne : les champs restent à vérifier */}
+}
+
+/* ---------- Listes et fiches ---------- */
+function carCard(car,flag){
+  const warns=profileWarning(car.versionQuery||car.name);
+  const inCompare=state.compare.includes(car.id);
+  return '<article class="card"><h3>'+esc(car.name)+"</h3>"
+    +(car.versionQuery&&norm(car.versionQuery)!==norm(car.name)?'<span class="badge">version : '+esc(car.versionQuery)+"</span>":"")
+    +(car.country?'<span class="badge">'+esc(car.country)+"</span>":"")
+    +(car.note!=null?'<span class="badge ok">note '+esc(car.note)+"/100</span>":"")
+    +(car.price!=null?'<span class="badge">'+esc(Number(car.price).toLocaleString("fr-FR"))+" €</span>":"")
+    +warns.map(w=>'<span class="badge warn">'+esc(w)+"</span>").join("")
+    +(car.extract?"<p>"+esc(car.extract)+"</p>":"")
+    +actionButtons(car)
+    +'<div class="rowbtns">'
+    +'<button class="btn secondary small" data-fiche="'+esc(car.id)+'">Ouvrir la fiche</button>'
+    +'<button class="btn secondary small" data-compare="'+esc(car.id)+'">'+(inCompare?"✓ Au comparateur":"Comparer")+"</button>"
+    +'<button class="btn secondary small" data-remove="'+esc(car.id)+'" data-flag="'+flag+'">Retirer</button>'
+    +"</div></article>";
+}
+function renderList(elId,flag,emptyMsg){
+  const el=$(elId);const cars=state.cars.filter(c=>c[flag]);
+  el.innerHTML=cars.length?cars.map(c=>carCard(c,flag)).join(""):'<div class="empty">'+emptyMsg+"</div>";
+  bindActionButtons(el);
+  el.querySelectorAll("[data-fiche]").forEach(b=>b.onclick=()=>openFiche(b.dataset.fiche));
+  el.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{const car=findCar(b.dataset.remove);if(car&&confirm("Retirer « "+car.name+" » de cette liste ?"))toggleFlag(car,b.dataset.flag);});
+  el.querySelectorAll("[data-compare]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.compare;
+    if(state.compare.includes(id))state.compare=state.compare.filter(x=>x!==id);
+    else if(state.compare.length>=4){toast("Comparateur plein : 4 voitures maximum");return;}
+    else state.compare.push(id);
+    save();renderAll();
+  });
+}
+function openFiche(id){
+  const car=findCar(id);if(!car)return;
+  const rows=FIELD_DEFS.map(([k,label])=>{
+    const f=car.fields[k]||{value:null,label:"a-verifier"};
+    const v=f.value==null?"à vérifier":esc(f.value);
+    return '<div class="field"><span class="k">'+label+'</span><span class="v" data-field="'+k+'">'+v+'<span class="tag '+f.label+'">'+f.label.replace("-"," ")+"</span></span></div>";
+  }).join("");
+  $("#ficheSheet").innerHTML="<h3 style='margin-top:0'>"+esc(car.name)+"</h3>"
+    +(car.versionQuery?'<span class="badge">version demandée : '+esc(car.versionQuery)+"</span>":"")
+    +(car.extract?"<p class='hint'>"+esc(car.extract)+"</p>":"")
+    +(car.sourceUrl?'<p><a href="'+esc(car.sourceUrl)+'" target="_blank" rel="noopener">Source internet</a></p>':"")
+    +rows
+    +'<label class="set" for="ficheNote">Ma note globale /100 (saisie par moi, jamais inventée)</label><input class="set" id="ficheNote" type="number" min="0" max="100" value="'+(car.note==null?"":car.note)+'">'
+    +'<label class="set" for="fichePrice">Prix d\'occasion constaté (€, saisi par moi)</label><input class="set" id="fichePrice" type="number" min="0" value="'+(car.price==null?"":car.price)+'">'
+    +'<div class="rowbtns"><button class="btn" id="ficheSave">Enregistrer</button><button class="btn secondary" id="ficheClose">Fermer</button></div>'
+    +'<p class="hint">Touche une caractéristique pour voir sa source et sa date.</p>';
+  $("#ficheModal").classList.add("open");
+  document.querySelectorAll("#ficheSheet [data-field]").forEach(el=>el.onclick=()=>{
+    const f=car.fields[el.dataset.field];
+    toast(f&&f.source?("Source : "+f.source+" · "+(f.date||"date non renseignée")):"Aucune source : à vérifier");
+  });
+  $("#ficheClose").onclick=()=>$("#ficheModal").classList.remove("open");
+  $("#ficheSave").onclick=()=>{
+    const n=$("#ficheNote").value,p=$("#fichePrice").value;
+    car.note=n===""?null:Math.max(0,Math.min(100,Number(n)));
+    car.price=p===""?null:Number(p);
+    if(car.price!=null)car.fields.prix_occasion={value:car.price.toLocaleString("fr-FR")+" €",label:"rapporte",source:"saisi par moi",date:today()};
+    save();renderAll();$("#ficheModal").classList.remove("open");toast("✓ Fiche enregistrée");
+  };
+}
+$("#ficheModal").addEventListener("click",(e)=>{if(e.target.id==="ficheModal")e.target.classList.remove("open");});
+
+/* ---------- Comparateur ---------- */
+function renderCompare(){
+  const box=$("#compareBox");const cars=state.compare.map(findCar).filter(Boolean);
+  if(cars.length<2){box.innerHTML='<p class="hint">'+cars.length+" voiture(s) cochée(s). Il en faut 2 à 4.</p>";return;}
+  const rows=[["Note /100",c=>c.note==null?"à vérifier":c.note],["Prix (€)",c=>c.price==null?"à vérifier":Number(c.price).toLocaleString("fr-FR")]]
+    .concat(FIELD_DEFS.map(([k,label])=>[label,c=>c.fields[k]&&c.fields[k].value!=null?c.fields[k].value:"à vérifier"]));
+  let html='<div style="overflow-x:auto"><table class="cmp"><tr><th></th>'+cars.map(c=>"<th>"+esc(c.name)+"</th>").join("")+"</tr>";
+  for(const [label,fn] of rows)html+="<tr><th>"+esc(label)+"</th>"+cars.map(c=>"<td>"+esc(fn(c))+"</td>").join("")+"</tr>";
+  html+="</table></div>";
+  const noted=cars.filter(c=>c.note!=null);
+  if(noted.length>=2){
+    const best=noted.slice().sort((a,b)=>b.note-a.note)[0];
+    html+='<p><strong>Meilleur compromis selon tes notes : '+esc(best.name)+" ("+best.note+"/100).</strong> Vérifie ses champs « à vérifier » avant de décider.</p>";
+  }else{
+    html+='<p class="hint">Données insuffisantes pour désigner un meilleur compromis : renseigne ta note /100 dans au moins 2 fiches. Aucun classement inventé.</p>';
+  }
+  box.innerHTML=html;
+}
+
+/* ---------- Réglages, export/import ---------- */
+function fillSettings(){
+  const s=state.settings;
+  $("#setBudgetIdeal").value=s.budgetIdeal;$("#setBudgetMax").value=s.budgetMax;$("#setReserve").value=s.reserve;
+  $("#setKm").value=s.km;$("#setCircuit").value=s.circuit;$("#setDiesel").checked=!!s.dieselExcluded;$("#setAuto").checked=!!s.autoRequired;
+  $("#setExclMarques").value=s.excludeBrands.join(", ");$("#setExclPays").value=s.excludeCountries.join(", ");
+  $("#budgetDispo").textContent="Budget disponible = maximum − réserve = "+(Number(s.budgetMax)-Number(s.reserve)).toLocaleString("fr-FR")+" €";
+}
+$("#saveSettings").onclick=()=>{
+  const num=(id)=>{const v=Number($(id).value);return isNaN(v)?0:v;};
+  state.settings={budgetIdeal:num("#setBudgetIdeal"),budgetMax:num("#setBudgetMax"),reserve:num("#setReserve"),km:num("#setKm"),circuit:num("#setCircuit"),dieselExcluded:$("#setDiesel").checked,autoRequired:$("#setAuto").checked,excludeBrands:$("#setExclMarques").value.split(",").map(x=>x.trim()).filter(Boolean),excludeCountries:$("#setExclPays").value.split(",").map(x=>x.trim()).filter(Boolean)};
+  save();fillSettings();toast("✓ Réglages enregistrés");
+};
+$("#exportBtn").onclick=()=>{
+  const blob=new Blob([JSON.stringify({app:"MY SPORT CAR",version:1,exportedAt:today(),state},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="my-sport-car-export.json";a.click();URL.revokeObjectURL(a.href);
+};
+$("#importFile").addEventListener("change",async(e)=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    const s=data.state||data;
+    if(!s||!Array.isArray(s.cars))throw new Error("format invalide : liste de voitures absente");
+    for(const c of s.cars){if(!c.id||!c.name)throw new Error("format invalide : une voiture sans id ou sans nom");}
+    if(!confirm("Importer "+s.cars.length+" voiture(s) ? Tes listes actuelles seront remplacées."))return;
+    state={cars:s.cars,compare:Array.isArray(s.compare)?s.compare:[],settings:Object.assign(defaultState().settings,s.settings||{})};
+    save();renderAll();fillSettings();$("#importInfo").textContent="Import réussi : "+s.cars.length+" voiture(s).";toast("✓ Import réussi");
+  }catch(err){$("#importInfo").textContent="Import refusé, rien n'a été enregistré : "+err.message;}
+  e.target.value="";
+});
+
+/* ---------- Modèles de départ et rendu ---------- */
+async function loadStarters(){
+  try{
+    const r=await fetch("cars.json");if(!r.ok)return;
+    const data=await r.json();starters=data.modeles||[];
+  }catch(e){starters=[];}
+  renderStarters();
+}
+function renderStarters(){
+  const box=$("#starters");if(!starters.length){box.innerHTML="";return;}
+  box.innerHTML="<h3 style='margin:22px 0 4px'>Modèles de départ</h3><p class='hint'>Noms seulement, caractéristiques à vérifier. Un toucher pour ajouter.</p>"
+    +starters.map(m=>{
+      const name=m.marque+" "+m.modele;const car={id:carId(name,m.version),name,versionQuery:m.version,brand:m.marque,country:BRAND_COUNTRY[norm(m.marque)]||null,sourceUrl:null,extract:"",lang:null};
+      if(!lastResults.some(c=>c.id===car.id))lastResults.push(car);
+      return '<article class="card"><h3>'+esc(name)+'</h3><span class="badge">'+esc(m.version)+"</span>"+(car.country?'<span class="badge">'+esc(car.country)+"</span>":"")+actionButtons(car)+"</article>";
+    }).join("");
+  bindActionButtons(box);
+}
+function renderAll(){
+  renderList("#listListe","inList","Ta liste est vide.<br>Cherche un modèle dans Rechercher, puis touche « + Ma liste ».");
+  renderList("#listFavoris","fav","Aucun favori.<br>Touche « ☆ Favori » sur un modèle pour le retrouver ici.");
+  renderList("#listMesVoitures","mine","Aucune voiture à toi.<br>Cherche ton modèle, puis touche « 🚗 Mes voitures » pour le comparer aux candidates.");
+  renderCompare();
+}
+fillSettings();renderAll();loadStarters();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+</script>
+</body>
+</html>
