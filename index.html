@@ -129,22 +129,43 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
       <div class="rowbtns"><button class="btn" id="saveSettings" type="button">Enregistrer</button></div>
     </div>
     <div class="card">
-      <h3>Importer une fiche vérifiée par Néo</h3>
-      <p>Pour des caractéristiques complètes et fiables, demande à <strong>Néo</strong> en discussion : il lit brochures officielles, La Centrale, Caradisiac, L'Argus et Auto Plus, puis te donne une fiche JSON étiquetée. Colle-la ici ou choisis le fichier : elle est validée avant enregistrement et fusionnée <strong>sans écraser tes modifications</strong> (tes valeurs déjà présentes gagnent).</p>
-      <textarea class="set" id="ficheImportText" rows="4" placeholder='Colle ici le JSON de la fiche vérifiée'></textarea>
+      <h3>Importer un catalogue de voitures (JSON)</h3>
+      <p>Importe <strong>plusieurs fiches d'un coup</strong>, en <strong>fusion</strong> : les nouvelles voitures sont ajoutées à ta liste, celles déjà présentes sont complétées. <strong>Rien n'est jamais remplacé</strong> : tes listes, favoris, mes voitures, notes, prix et valeurs déjà renseignées sont conservés. Si une seule fiche du fichier est invalide, <strong>tout l'import est refusé</strong> et l'erreur précise s'affiche.</p>
+      <p><strong>Comment faire :</strong> 1) touche « Choisir un fichier JSON » et sélectionne ton fichier, ou colle le JSON dans la zone ci-dessous puis touche « Importer le JSON collé ». 2) Lis le rapport : fiches créées, fusionnées, valeurs à toi conservées.</p>
+      <p>Formats acceptés : une liste <code>[ {...}, {...} ]</code>, ou <code>{"fiches": [...]}</code>, ou <code>{"modeles": [...]}</code> comme le fichier <code>cars.json</code> de l'appli, ou une seule fiche. Une fiche sans caractéristiques est acceptée : ses champs restent « à vérifier ».</p>
+      <p><strong>Obtenir des fiches vérifiées :</strong> demande à <strong>Néo</strong> en discussion, par lots de modèles. Il lit brochures officielles, La Centrale, Caradisiac, L'Argus et Auto Plus, puis te donne un JSON étiqueté source par source à importer ici. Aucune base gratuite exhaustive et fiable de « toutes les voitures existantes » n'existe : le catalogue ci-dessous est un catalogue de départ élargi, pas une liste exhaustive.</p>
+      <details>
+        <summary>Exemple de format (à copier)</summary>
+        <pre id="catalogueExample" style="white-space:pre-wrap;word-break:break-word;font-size:12px">{
+  "fiches": [
+    {
+      "marque": "BMW",
+      "modele": "230i F22",
+      "version": "BVA8",
+      "fields": {
+        "puissance_ch": {"value": "252 ch", "label": "verifie",
+          "source": "Brochure officielle BMW", "date": "2026-12-20"}
+      }
+    },
+    {"marque": "Alpine", "modele": "A110", "version": "automatique"}
+  ]
+}</pre>
+        <div class="rowbtns"><button class="btn secondary" id="copyExampleBtn" type="button">Copier l'exemple</button></div>
+      </details>
+      <textarea class="set" id="ficheImportText" rows="4" placeholder="Colle ici le JSON du catalogue ou d'une fiche vérifiée"></textarea>
       <div class="rowbtns">
-        <button class="btn" id="ficheImportBtn" type="button">Importer la fiche collée</button>
-        <label class="btn secondary" for="ficheImportFile" style="display:inline-flex;align-items:center">Importer un fichier</label>
+        <button class="btn" id="ficheImportBtn" type="button">Importer le JSON collé</button>
+        <label class="btn secondary" for="ficheImportFile" style="display:inline-flex;align-items:center">Choisir un fichier JSON</label>
         <input id="ficheImportFile" type="file" accept="application/json,.json" hidden>
       </div>
       <p class="hint" id="ficheImportInfo"></p>
     </div>
     <div class="card">
       <h3>Mes données</h3>
-      <p>Exporte ou importe toutes tes listes et réglages en JSON. Rien n'est envoyé sur internet.</p>
+      <p>Exporte toutes tes listes et réglages en JSON, ou restaure une sauvegarde complète exportée d'ici. <strong>Attention : la restauration remplace tes listes actuelles.</strong> Pour ajouter des voitures sans rien remplacer, utilise « Importer un catalogue » ci-dessus. Rien n'est envoyé sur internet.</p>
       <div class="rowbtns">
         <button class="btn secondary" id="exportBtn" type="button">Exporter (JSON)</button>
-        <label class="btn secondary" for="importFile" style="display:inline-flex;align-items:center">Importer (JSON)</label>
+        <label class="btn secondary" for="importFile" style="display:inline-flex;align-items:center">Restaurer une sauvegarde (JSON)</label>
         <input id="importFile" type="file" accept="application/json,.json" hidden>
       </div>
       <p class="hint" id="importInfo"></p>
@@ -537,50 +558,110 @@ $("#importFile").addEventListener("change",async(e)=>{
   e.target.value="";
 });
 
-/* ---------- Import d'une fiche vérifiée par Néo ---------- */
-function importVerifiedFiche(data){
-  const fiche=data&&data.fiche?data.fiche:data;
-  if(!fiche||typeof fiche!=="object")throw new Error("JSON invalide : fiche absente");
-  const name=fiche.name||fiche.nom||((fiche.marque||"")+" "+(fiche.modele||"")).trim();
-  if(!name)throw new Error("fiche invalide : nom du modèle absent");
+/* ---------- Import catalogue JSON en fusion (jamais de remplacement) ---------- */
+function prepareFiche(fiche, index){
+  const where="fiche n°"+(index+1);
+  if(!fiche||typeof fiche!=="object"||Array.isArray(fiche))throw new Error(where+" invalide : ce n'est pas un objet");
+  const name=fiche.name||fiche.nom||((fiche.marque||fiche.brand||"")+" "+(fiche.modele||fiche.model||"")).trim();
+  if(!name||typeof name!=="string")throw new Error(where+" invalide : nom du modèle absent (name, ou marque + modele)");
   const fieldsIn=fiche.fields||fiche.caracteristiques||{};
-  if(typeof fieldsIn!=="object"||Array.isArray(fieldsIn))throw new Error("fiche invalide : caractéristiques absentes");
+  if(typeof fieldsIn!=="object"||Array.isArray(fieldsIn))throw new Error(where+" ("+name+") invalide : fields doit être un objet");
   const allowedLabels=["verifie","rapporte","estime","a-verifier"];
   const clean={};
+  const putField=(k,f)=>{
+    if(f==null)return;
+    const obj=(typeof f==="object"&&!Array.isArray(f))?f:{value:f};
+    if(obj.value==null)return;
+    if(typeof obj.value==="object")throw new Error(where+" ("+name+") invalide : champ "+k+" illisible");
+    const label=obj.label||obj.etiquette||"rapporte";
+    if(!allowedLabels.includes(label))throw new Error(where+" ("+name+") invalide : étiquette « "+label+" » inconnue pour "+k+" (verifie, rapporte, estime, a-verifier)");
+    clean[k]={value:String(obj.value),label,source:obj.source?String(obj.source):"catalogue importé",sourceType:SOURCE_TYPES[obj.sourceType]?obj.sourceType:classifySource(obj.sourceUrl||obj.url||""),date:obj.date||today()};
+    if(obj.sourceUrl||obj.url)clean[k].sourceUrl=String(obj.sourceUrl||obj.url);
+  };
   for(const [k] of FIELD_DEFS){
-    const f=fieldsIn[k];if(f==null)continue;
-    const obj=(typeof f==="object")?f:{value:f};
-    if(obj.value==null)continue;
-    const label=allowedLabels.includes(obj.label||obj.etiquette)?(obj.label||obj.etiquette):"rapporte";
-    clean[k]={value:String(obj.value),label,source:obj.source?String(obj.source):"fiche vérifiée par Néo",sourceType:SOURCE_TYPES[obj.sourceType]?obj.sourceType:classifySource(obj.sourceUrl||obj.url||""),date:obj.date||today()};
-    if(obj.sourceUrl||obj.url)clean[k].sourceUrl=obj.sourceUrl||obj.url;
+    if(fieldsIn[k]!=null)putField(k,fieldsIn[k]);
+    else if(fiche[k]!=null)putField(k,fiche[k]); /* format cars.json : champs à plat */
   }
-  if(!Object.keys(clean).length)throw new Error("fiche invalide : aucune caractéristique renseignée");
-  const version=fiche.versionQuery||fiche.version||"";
-  const id=fiche.id||carId(name,version);
-  let car=findCar(id)||state.cars.find(c=>norm(c.name)===norm(name)&&norm(c.versionQuery||"")===norm(version));
-  let created=false,filled=0,kept=0;
-  if(!car){car={id,name,versionQuery:version,brand:fiche.brand||fiche.marque||name.split(" ")[0],country:fiche.country||null,sourceUrl:null,extract:"",fields:emptyFields(),sources:[],inList:true,fav:false,mine:false,note:null,price:null,addedAt:today()};state.cars.push(car);created=true;}
-  if(!car.fields)car.fields=emptyFields();
-  if(!Array.isArray(car.sources))car.sources=[];
-  for(const k of Object.keys(clean)){
-    if(car.fields[k]&&car.fields[k].value!=null){kept++;continue;}
-    car.fields[k]=clean[k];filled++;
-    if(clean[k].sourceUrl&&!car.sources.some(x=>x.url===clean[k].sourceUrl))car.sources.push({url:clean[k].sourceUrl,type:clean[k].sourceType,date:clean[k].date});
+  for(const k of Object.keys(fieldsIn)){
+    if(!FIELD_DEFS.some(([d])=>d===k))throw new Error(where+" ("+name+") invalide : champ inconnu « "+k+" »");
   }
-  if(Array.isArray(fiche.sources))for(const x of fiche.sources){const url=typeof x==="string"?x:x&&x.url;if(url&&!car.sources.some(y=>y.url===url))car.sources.push({url,type:SOURCE_TYPES[x.type]?x.type:classifySource(url),date:x.date||today()});}
-  save();renderAll();
-  return {name,created,filled,kept};
+  const sources=[];
+  if(fiche.sources!=null){
+    if(!Array.isArray(fiche.sources))throw new Error(where+" ("+name+") invalide : sources doit être une liste");
+    for(const x of fiche.sources){
+      const url=typeof x==="string"?x:x&&x.url;
+      if(!url||typeof url!=="string")throw new Error(where+" ("+name+") invalide : une source sans lien");
+      sources.push({url,type:SOURCE_TYPES[x&&x.type]?x.type:classifySource(url),date:(x&&x.date)||today()});
+    }
+  }
+  const num=(v,label)=>{
+    if(v==null)return null;
+    const n=Number(v);
+    if(isNaN(n))throw new Error(where+" ("+name+") invalide : "+label+" doit être un nombre");
+    return n;
+  };
+  const version=String(fiche.versionQuery||fiche.version||"");
+  return {
+    id:fiche.id?String(fiche.id):carId(name,version),
+    name,version,
+    brand:String(fiche.brand||fiche.marque||name.split(" ")[0]||""),
+    country:fiche.country||fiche.pays||null,
+    fields:clean,sources,
+    note:num(fiche.note,"note"),price:num(fiche.price!=null?fiche.price:fiche.prix,"prix")
+  };
 }
-function runFicheImport(text){
+function catalogueList(data){
+  if(Array.isArray(data))return data;
+  if(data&&Array.isArray(data.fiches))return data.fiches;
+  if(data&&Array.isArray(data.modeles))return data.modeles;
+  if(data&&Array.isArray(data.cars))return data.cars;
+  if(data&&data.fiche)return [data.fiche];
+  if(data&&typeof data==="object")return [data];
+  throw new Error("JSON invalide : liste de fiches absente ([...], {fiches:[...]} ou {modeles:[...]})");
+}
+function importCatalogue(data){
+  const list=catalogueList(data);
+  if(!list.length)throw new Error("catalogue vide : aucune fiche à importer");
+  /* Validation complète d'abord : si une fiche est invalide, rien n'est enregistré. */
+  const prepared=list.map((f,i)=>prepareFiche(f,i));
+  let created=0,merged=0,filled=0,kept=0;
+  for(const p of prepared){
+    let car=findCar(p.id)||state.cars.find(c=>norm(c.name)===norm(p.name)&&norm(c.versionQuery||"")===norm(p.version));
+    if(!car){
+      car={id:p.id,name:p.name,versionQuery:p.version,brand:p.brand,country:p.country||BRAND_COUNTRY[norm(p.brand)]||null,sourceUrl:null,extract:"",fields:emptyFields(),sources:[],inList:true,fav:false,mine:false,note:null,price:null,addedAt:today()};
+      state.cars.push(car);created++;
+    }else{
+      merged++;
+      if(!car.inList&&!car.fav&&!car.mine)car.inList=true;
+    }
+    if(!car.fields)car.fields=emptyFields();
+    if(!Array.isArray(car.sources))car.sources=[];
+    for(const k of Object.keys(p.fields)){
+      if(car.fields[k]&&car.fields[k].value!=null){kept++;continue;}
+      car.fields[k]=p.fields[k];filled++;
+      if(p.fields[k].sourceUrl&&!car.sources.some(x=>x.url===p.fields[k].sourceUrl))car.sources.push({url:p.fields[k].sourceUrl,type:p.fields[k].sourceType,date:p.fields[k].date});
+    }
+    for(const s of p.sources)if(!car.sources.some(x=>x.url===s.url))car.sources.push(s);
+    if(p.note!=null){if(car.note==null)car.note=p.note;else kept++;}
+    if(p.price!=null){if(car.price==null)car.price=p.price;else kept++;}
+  }
+  save();renderAll();refreshResultButtons();
+  return {total:prepared.length,created,merged,filled,kept};
+}
+function runCatalogueImport(text){
   try{
-    const r=importVerifiedFiche(JSON.parse(text));
-    $("#ficheImportInfo").textContent="Fiche « "+r.name+" » "+(r.created?"créée dans ta liste":"fusionnée")+" : "+r.filled+" caractéristique(s) ajoutée(s), "+r.kept+" valeur(s) à toi conservée(s).";
-    toast("✓ Fiche vérifiée importée : "+r.name);
+    const r=importCatalogue(JSON.parse(text));
+    $("#ficheImportInfo").textContent="Import en fusion réussi : "+r.total+" fiche(s) lue(s), "+r.created+" créée(s) dans ta liste, "+r.merged+" fusionnée(s) avec l'existant, "+r.filled+" caractéristique(s) ajoutée(s), "+r.kept+" valeur(s) à toi conservée(s). Tes listes, favoris et mes voitures sont inchangés.";
+    toast("✓ Catalogue importé : "+r.created+" créée(s), "+r.merged+" fusionnée(s)");
   }catch(err){$("#ficheImportInfo").textContent="Import refusé, rien n'a été enregistré : "+err.message;}
 }
-$("#ficheImportBtn").onclick=()=>{const t=$("#ficheImportText").value.trim();if(!t){$("#ficheImportInfo").textContent="Colle d'abord le JSON de la fiche vérifiée.";return;}runFicheImport(t);};
-$("#ficheImportFile").addEventListener("change",async(e)=>{const f=e.target.files[0];if(f)runFicheImport(await f.text());e.target.value="";});
+$("#ficheImportBtn").onclick=()=>{const t=$("#ficheImportText").value.trim();if(!t){$("#ficheImportInfo").textContent="Colle d'abord le JSON du catalogue, ou choisis un fichier.";return;}runCatalogueImport(t);};
+$("#ficheImportFile").addEventListener("change",async(e)=>{const f=e.target.files[0];if(f)runCatalogueImport(await f.text());e.target.value="";});
+$("#copyExampleBtn").onclick=async()=>{
+  const txt=$("#catalogueExample").textContent;
+  try{await navigator.clipboard.writeText(txt);toast("✓ Exemple copié");}
+  catch(e){$("#ficheImportText").value=txt;toast("Exemple collé dans la zone d'import");}
+};
 
 /* ---------- Modèles de départ et rendu ---------- */
 async function loadStarters(){
@@ -590,15 +671,33 @@ async function loadStarters(){
   }catch(e){starters=[];}
   renderStarters();
 }
+let starterFilter="";
+function starterCard(m){
+  const name=m.marque+" "+m.modele;
+  const car={id:carId(name,m.version),name,versionQuery:m.version,brand:m.marque,country:BRAND_COUNTRY[norm(m.marque)]||null,sourceUrl:null,extract:"",lang:null};
+  if(!lastResults.some(c=>c.id===car.id))lastResults.push(car);
+  return '<article class="card"><h3>'+esc(name)+'</h3><span class="badge">'+esc(m.version)+"</span>"
+    +(m.boite_auto_a_verifier?'<span class="badge warn">version automatique à vérifier</span>':"")
+    +(car.country?'<span class="badge">'+esc(car.country)+"</span>":"")
+    +reliableSourcesHTML(name,m.version,m.marque)+actionButtons(car)+"</article>";
+}
+function renderStarterList(){
+  const list=$("#starterList");if(!list)return;
+  const q=norm(starterFilter);
+  const shown=q?starters.filter(m=>norm(m.marque+" "+m.modele+" "+(m.version||"")).includes(q)):starters;
+  $("#starterCount").textContent=shown.length+" modèle(s) affiché(s) sur "+starters.length+" au catalogue de départ élargi.";
+  list.innerHTML=shown.length?shown.map(starterCard).join("")
+    :'<div class="card"><p>Aucun modèle du catalogue ne correspond à « '+esc(starterFilter)+' ». Essaie un nom plus court, ou cherche-le sur internet ci-dessus.</p></div>';
+  bindActionButtons(list);
+}
 function renderStarters(){
   const box=$("#starters");if(!starters.length){box.innerHTML="";return;}
-  box.innerHTML="<h3 style='margin:22px 0 4px'>Modèles de départ</h3><p class='hint'>Noms seulement, caractéristiques à vérifier. Un toucher pour ajouter.</p>"
-    +starters.map(m=>{
-      const name=m.marque+" "+m.modele;const car={id:carId(name,m.version),name,versionQuery:m.version,brand:m.marque,country:BRAND_COUNTRY[norm(m.marque)]||null,sourceUrl:null,extract:"",lang:null};
-      if(!lastResults.some(c=>c.id===car.id))lastResults.push(car);
-      return '<article class="card"><h3>'+esc(name)+'</h3><span class="badge">'+esc(m.version)+"</span>"+(car.country?'<span class="badge">'+esc(car.country)+"</span>":"")+reliableSourcesHTML(name,m.version,m.marque)+actionButtons(car)+"</article>";
-    }).join("");
-  bindActionButtons(box);
+  box.innerHTML="<h3 style='margin:22px 0 4px'>Catalogue de départ élargi</h3>"
+    +"<p class='hint'>Sportives et voitures plaisir candidates, noms et versions seulement, caractéristiques à vérifier. Ce n'est <strong>pas</strong> toutes les voitures existantes : aucune base gratuite exhaustive et fiable n'existe. Un toucher pour ajouter.</p>"
+    +'<input class="set" id="starterFilter" type="search" inputmode="search" autocomplete="off" placeholder="Filtrer le catalogue : ex. Cayman, BMW, GTI…" value="'+esc(starterFilter)+'">'
+    +'<p class="hint" id="starterCount"></p><div id="starterList"></div>';
+  $("#starterFilter").addEventListener("input",(e)=>{starterFilter=e.target.value;renderStarterList();});
+  renderStarterList();
 }
 function renderAll(){
   renderList("#listListe","inList","Ta liste est vide.<br>Cherche un modèle dans Rechercher, puis touche « + Ma liste ».");
