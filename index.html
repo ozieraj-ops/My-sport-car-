@@ -31,6 +31,11 @@ section.tab.active{display:block}
 .btn:active{transform:scale(.98)}
 .btn.secondary{background:var(--card2);color:var(--text);border:1px solid var(--border)}
 .btn.small{padding:10px 12px;font-size:14px;min-height:44px}
+.catalog-banner{display:none;background:#123524;border:1px solid var(--ok);border-radius:var(--radius);padding:14px 16px;margin:12px 0;font-size:16px;line-height:1.45;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+.catalog-banner.show{display:block}
+.catalog-banner.error{background:#3a1414;border-color:var(--accent)}
+.catalog-banner .btn{margin-top:10px;width:100%}
+.app-version{color:var(--muted);font-size:13px;margin:2px 0 0}
 .importinfo{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;font-size:15px;line-height:1.45}.hint{color:var(--muted);font-size:13px;line-height:1.45}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 0}
 .card h3{margin:0 0 4px;font-size:19px}
@@ -87,9 +92,11 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
 <header>
   <h1>MY <span>SPORT</span> CAR</h1>
   <p class="sub">Cherche un modèle, ajoute-le en un toucher.</p>
+  <p class="app-version" id="appVersionHome"></p>
 </header>
 <main>
   <section class="tab active" id="tab-rechercher">
+    <div class="catalog-banner" id="catalogBanner" role="alert"></div>
     <form class="searchbox" id="searchForm">
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Ex. Clio 3 phase 2 1,5 dci 75cv expression Clim">
       <button class="btn" type="submit">Chercher</button>
@@ -253,7 +260,11 @@ let lastResults = [];
 
 function defaultState(){return {cars:[],compare:[],compareFields:[],settings:{budgetIdeal:20000,budgetMax:30000,reserve:5000,km:6000,circuit:2,dieselExcluded:true,autoRequired:true,excludeBrands:[],excludeCountries:[]}};}
 function load(){try{const raw=localStorage.getItem("my-sport-car-v1");if(!raw)return defaultState();const s=JSON.parse(raw);const d=defaultState();const cars=Array.isArray(s.cars)?s.cars:[];for(const c of cars){if(c.fields)for(const k of Object.keys(c.fields)){const f=c.fields[k];if(f&&f.source&&/^Wikip/i.test(f.source))c.fields[k]={value:null,label:"a-verifier",source:null,date:null};}if(!Array.isArray(c.sources))c.sources=[];}return {cars,compare:Array.isArray(s.compare)?s.compare:[],compareFields:Array.isArray(s.compareFields)?s.compareFields.filter(k=>FIELD_DEFS.some(([d])=>d===k)):[],settings:Object.assign(d.settings,s.settings||{})};}catch(e){return defaultState();}}
-function save(){try{localStorage.setItem("my-sport-car-v1",JSON.stringify(state));}catch(e){}}
+function save(){try{localStorage.setItem("my-sport-car-v1",JSON.stringify(state));return true;}catch(e){return false;}}
+function saveOrThrow(context){
+  if(save())return;
+  throw new Error("enregistrement sur le téléphone impossible ("+context+") : stockage local plein ou bloqué par Safari. Libère de l'espace ou sors de la navigation privée, puis réessaie. Rien n'a été conservé de cet import.");
+}
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600);}
 
 /* ---------- Onglets ---------- */
@@ -599,7 +610,7 @@ $("#importFile").addEventListener("change",async(e)=>{
 });
 
 /* ---------- Import catalogue JSON en fusion (jamais de remplacement) ---------- */
-function prepareFiche(fiche, index){
+function prepareFiche(fiche, index, options){
   const where="fiche n°"+(index+1);
   if(!fiche||typeof fiche!=="object"||Array.isArray(fiche))throw new Error(where+" invalide : ce n'est pas un objet");
   const name=fiche.name||fiche.nom||((fiche.marque||fiche.brand||"")+" "+(fiche.modele||fiche.model||"")).trim();
@@ -622,8 +633,12 @@ function prepareFiche(fiche, index){
     if(fieldsIn[k]!=null)putField(k,fieldsIn[k]);
     else if(fiche[k]!=null)putField(k,fiche[k]); /* format cars.json : champs à plat */
   }
+  const ignoredFields=[];
   for(const k of Object.keys(fieldsIn)){
-    if(!FIELD_DEFS.some(([d])=>d===k))throw new Error(where+" ("+name+") invalide : champ inconnu « "+k+" »");
+    if(!FIELD_DEFS.some(([d])=>d===k)){
+      if(options&&options.ignoreUnknownFields){ignoredFields.push(k);continue;}
+      throw new Error(where+" ("+name+") invalide : champ inconnu « "+k+" »");
+    }
   }
   const sources=[];
   if(fiche.sources!=null){
@@ -647,7 +662,7 @@ function prepareFiche(fiche, index){
     brand:String(fiche.brand||fiche.marque||name.split(" ")[0]||""),
     country:fiche.country||fiche.pays||null,
     fields:clean,sources,noteVerification:fiche.note_verification||fiche.noteVerification||null,
-    note:num(fiche.note,"note"),price:num(fiche.price!=null?fiche.price:fiche.prix,"prix")
+    note:num(fiche.note,"note"),price:num(fiche.price!=null?fiche.price:fiche.prix,"prix"),ignoredFields
   };
 }
 function catalogueList(data){
@@ -659,11 +674,13 @@ function catalogueList(data){
   if(data&&typeof data==="object")return [data];
   throw new Error("JSON invalide : liste de fiches absente ([...], {fiches:[...]} ou {modeles:[...]})");
 }
-function importCatalogue(data){
+function importCatalogue(data, options){
   const list=catalogueList(data);
   if(!list.length)throw new Error("catalogue vide : aucune fiche à importer");
   /* Validation complète d'abord : si une fiche est invalide, rien n'est enregistré. */
-  const prepared=list.map((f,i)=>prepareFiche(f,i));
+  const prepared=list.map((f,i)=>prepareFiche(f,i,options));
+  const ignored=prepared.reduce((n,p)=>n+(p.ignoredFields?p.ignoredFields.length:0),0);
+  const snapshot=JSON.stringify(state);
   let created=0,merged=0,filled=0,kept=0;
   for(const p of prepared){
     let car=findCar(p.id)||state.cars.find(c=>norm(c.name)===norm(p.name)&&norm(c.versionQuery||"")===norm(p.version));
@@ -686,8 +703,10 @@ function importCatalogue(data){
     if(p.note!=null){if(car.note==null)car.note=p.note;else kept++;}
     if(p.price!=null){if(car.price==null)car.price=p.price;else kept++;}
   }
-  save();renderAll();refreshResultButtons();
-  return {total:prepared.length,created,merged,filled,kept};
+  try{saveOrThrow("catalogue de "+prepared.length+" fiches");}
+  catch(err){state=JSON.parse(snapshot);renderAll();refreshResultButtons();throw err;}
+  renderAll();refreshResultButtons();
+  return {total:prepared.length,created,merged,filled,kept,ignored};
 }
 function runCatalogueImport(text){
   try{
@@ -698,20 +717,62 @@ function runCatalogueImport(text){
 }
 $("#ficheImportBtn").onclick=()=>{const t=$("#ficheImportText").value.trim();if(!t){$("#ficheImportInfo").textContent="Colle d'abord le JSON du catalogue, ou choisis un fichier.";return;}runCatalogueImport(t);};
 $("#ficheImportFile").addEventListener("change",async(e)=>{const f=e.target.files[0];if(f)runCatalogueImport(await f.text());e.target.value="";});
-const APP_VERSION="Version du 20/12/2026 — "+FIELD_DEFS.length+" champs reconnus";
+const APP_VERSION="Version du 20/12/2026 v3 — "+FIELD_DEFS.length+" champs reconnus";
 $("#appVersion").textContent=APP_VERSION+". Si ce texte n'apparaît pas, ton iPhone affiche encore une ancienne version en cache.";
-$("#importVerifiedBtn").onclick=async()=>{
+$("#appVersionHome").textContent=APP_VERSION;
+const VERIFIED_CATALOG_VERSION="2026-12-20-66-modeles-1179-caracteristiques";
+const VERIFIED_CATALOG_FLAG="my-sport-car-catalogue-verifie";
+let verifiedImportRunning=false;
+function catalogBanner(message,isError,showRetry){
+  const b=$("#catalogBanner");if(!b)return;
+  b.className="catalog-banner show"+(isError?" error":"");
+  b.textContent=message;
+  if(showRetry){
+    const btn=document.createElement("button");
+    btn.className="btn";btn.type="button";btn.textContent="Réessayer l'import automatique";
+    btn.onclick=()=>importVerifiedCatalogue(true);
+    b.appendChild(document.createElement("br"));b.appendChild(btn);
+  }
+}
+function verifiedCatalogFlag(){
+  try{return JSON.parse(localStorage.getItem(VERIFIED_CATALOG_FLAG)||"null");}catch(e){return null;}
+}
+async function importVerifiedCatalogue(force){
+  if(verifiedImportRunning)return null;
+  const flag=verifiedCatalogFlag();
+  if(!force&&flag&&flag.version===VERIFIED_CATALOG_VERSION){
+    catalogBanner("✓ Catalogue vérifié déjà importé : "+flag.total+" modèles, "+Number(flag.filledTotal).toLocaleString("fr-FR")+" caractéristiques. Aucune étape manuelle nécessaire.",false,false);
+    return flag;
+  }
+  verifiedImportRunning=true;
   const btn=$("#importVerifiedBtn");btn.disabled=true;btn.textContent="Import du catalogue vérifié en cours…";
+  catalogBanner("Import automatique du catalogue vérifié en cours…",false,false);
   try{
-    const r=await fetch("fiches-verifiees.json?maj="+Date.now(),{cache:"no-store"});
+    const r=await fetch("fiches-verifiees.json?catalogue="+encodeURIComponent(VERIFIED_CATALOG_VERSION)+"&maj="+Date.now(),{cache:"no-store"});
     if(!r.ok)throw new Error("catalogue vérifié introuvable sur le serveur (HTTP "+r.status+"). Vérifie ta connexion, puis réessaie.");
     const data=await r.json();
-    const res=importCatalogue(data);
-    $("#ficheImportInfo").textContent="Import en fusion réussi : "+res.total+" fiche(s) lue(s), "+res.created+" créée(s) dans ta liste, "+res.merged+" fusionnée(s) avec l'existant, "+res.filled+" caractéristique(s) ajoutée(s), "+res.kept+" valeur(s) à toi conservée(s). Tes listes, favoris et mes voitures sont inchangés.";
+    /* ignoreUnknownFields : un champ futur inconnu de cette version ne doit plus faire refuser tout le catalogue ; il est compté et signalé. */
+    const res=importCatalogue(data,{ignoreUnknownFields:true});
+    const filledTotal=res.filled+res.kept;
+    const record={version:VERIFIED_CATALOG_VERSION,total:res.total,created:res.created,merged:res.merged,filled:res.filled,kept:res.kept,filledTotal,ignored:res.ignored||0,importedAt:new Date().toISOString()};
+    try{localStorage.setItem(VERIFIED_CATALOG_FLAG,JSON.stringify(record));}
+    catch(e){throw new Error("catalogue importé mais drapeau de version non enregistrable sur le téléphone : stockage local plein ou bloqué par Safari.");}
+    const ignoredText=record.ignored?" "+record.ignored+" champ(s) inconnu(s) de cette version ignoré(s) et signalé(s), le reste est importé.":"";
+    catalogBanner("✓ Catalogue vérifié importé : "+res.total+" modèles, "+filledTotal.toLocaleString("fr-FR")+" caractéristiques ("+res.created+" créé(s), "+res.merged+" fusionné(s), "+res.filled+" ajoutée(s), "+res.kept+" valeur(s) à toi conservée(s)). Tes listes, favoris, mes voitures et notes sont inchangés."+ignoredText,false,false);
+    $("#ficheImportInfo").textContent="Import en fusion réussi : "+res.total+" fiche(s) lue(s), "+res.created+" créée(s) dans ta liste, "+res.merged+" fusionnée(s) avec l'existant, "+res.filled+" caractéristique(s) ajoutée(s), "+res.kept+" valeur(s) à toi conservée(s)."+ignoredText;
     toast("✓ Catalogue vérifié importé : "+res.total+" modèles");
-  }catch(err){$("#ficheImportInfo").textContent="Import refusé, rien n'a été enregistré. Erreur complète : "+(err&&err.message?err.message:String(err));}
-  btn.disabled=false;btn.textContent="Importer le catalogue vérifié (66 modèles)";
-};
+    return record;
+  }catch(err){
+    const message="Import automatique du catalogue vérifié refusé. Erreur complète : "+(err&&err.message?err.message:String(err));
+    catalogBanner(message,true,true);
+    $("#ficheImportInfo").textContent=message;
+    return null;
+  }finally{
+    verifiedImportRunning=false;
+    btn.disabled=false;btn.textContent="Importer le catalogue vérifié (66 modèles)";
+  }
+}
+$("#importVerifiedBtn").onclick=()=>importVerifiedCatalogue(true);
 $("#forceUpdateBtn").onclick=async()=>{
   try{
     if("caches" in window){const keys=await caches.keys();await Promise.all(keys.map(k=>caches.delete(k)));}
@@ -768,7 +829,15 @@ function renderAll(){
   renderCompare();
 }
 fillSettings();renderAll();loadStarters();
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+importVerifiedCatalogue(false);
+if("serviceWorker" in navigator){
+  window.addEventListener("load",async()=>{
+    try{
+      const reg=await navigator.serviceWorker.register("sw.js?v=2026-12-20-v3");
+      if(reg&&reg.update)await reg.update();
+    }catch(e){}
+  });
+}
 </script>
 </body>
 </html>
