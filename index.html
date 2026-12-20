@@ -55,7 +55,11 @@ nav.tabs button.active .ico{color:var(--accent)}
 .field{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:15px}
 .field:last-child{border-bottom:0}
 .field .k{color:var(--muted)}
-.field .v{text-align:right;font-weight:600;cursor:pointer}
+.field{align-items:flex-start}.field .k{flex:0 0 34%}.field .v{flex:1;min-width:0;text-align:right;font-weight:600;cursor:pointer;overflow-wrap:anywhere;white-space:pre-wrap}
+.fiche-summary{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px;margin:12px 0;line-height:1.5}
+details.fiche-section{border-top:1px solid var(--border);margin:0;padding:4px 0}
+details.fiche-section>summary{font-size:17px;padding:14px 0;min-height:44px}
+.compare-fields{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:10px 0}.compare-fields label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px}.compare-fields input{width:22px;height:22px;accent-color:var(--accent)}
 .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
 .tag.verifie{background:#14532d;color:#bbf7d0}.tag.rapporte{background:#1e3a5f;color:#bfdbfe}
 .tag.estime{background:#713f12;color:#fde68a}.tag.a-verifier{background:#3f3f46;color:#d4d4d8}
@@ -203,7 +207,13 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 const BRAND_COUNTRY = {renault:"France",peugeot:"France",citroen:"France",ds:"France",alpine:"France",bugatti:"France",bmw:"Allemagne",mini:"Allemagne",audi:"Allemagne",volkswagen:"Allemagne",porsche:"Allemagne",mercedes:"Allemagne","mercedes-benz":"Allemagne",opel:"Allemagne",toyota:"Japon",nissan:"Japon",honda:"Japon",mazda:"Japon",subaru:"Japon",lexus:"Japon",suzuki:"Japon",mitsubishi:"Japon",hyundai:"Corée du Sud",kia:"Corée du Sud",ford:"États-Unis",tesla:"États-Unis",chevrolet:"États-Unis",jeep:"États-Unis",fiat:"Italie",abarth:"Italie",alfa:"Italie",ferrari:"Italie",lamborghini:"Italie",maserati:"Italie",seat:"Espagne",cupra:"Espagne",skoda:"Tchéquie",volvo:"Suède",mg:"Chine",jaguar:"Royaume-Uni","land rover":"Royaume-Uni",aston:"Royaume-Uni",lotus:"Royaume-Uni"};
 const MODEL_BRAND = {clio:"renault",megane:"renault",twingo:"renault",captur:"renault",golf:"volkswagen",polo:"volkswagen",mustang:"ford",fiesta:"ford",focus:"ford",mx5:"mazda","mx-5":"mazda",cayman:"porsche","911":"porsche",gt86:"toyota",gr86:"toyota",supra:"toyota",yaris:"toyota",corolla:"toyota","370z":"nissan","350z":"nissan",gtr:"nissan",civic:"honda",a110:"alpine","500":"fiat",panda:"fiat",ibiza:"seat",leon:"seat",octavia:"skoda",fabia:"skoda","208":"peugeot","308":"peugeot","2008":"peugeot",c3:"citroen",c4:"citroen",astra:"opel",corsa:"opel",i30:"hyundai",ceed:"kia",swift:"suzuki",jimny:"suzuki"};
-const FIELD_DEFS = [["motorisation","Motorisation"],["code_moteur","Code moteur"],["puissance_ch","Puissance"],["couple_nm","Couple"],["boite","Boîte"],["poids_kg","Poids"],["zero_cent_s","0 à 100 km/h"],["conso_l100","Consommation"],["coffre_l","Coffre"],["places","Places"],["annees","Années"],["defauts","Défauts récurrents"],["prix_occasion","Prix d'occasion"]];
+const FIELD_SECTIONS = [
+  ["Base", [["motorisation","Motorisation"],["code_moteur","Code moteur"],["puissance_ch","Puissance"],["couple_nm","Couple"],["boite","Boîte"],["poids_kg","Poids"],["zero_cent_s","0 à 100 km/h"],["conso_l100","Consommation"],["coffre_l","Coffre"],["places","Places"],["annees","Années"],["defauts","Défauts récurrents"],["prix_occasion","Prix d'occasion"]]],
+  ["Détaillé", [["dimensions","Dimensions"],["empattement","Empattement"],["reservoir","Réservoir"],["transmission","Transmission"],["boite_detail","Boîte détaillée"],["distribution","Distribution"],["freins","Freins"],["pneus_origine","Pneus d'origine"],["suspension","Suspension"],["direction","Direction"],["co2","Émissions CO₂"],["malus_bonus","Malus / bonus"],["euro_ncap","Euro NCAP"],["equipements_serie","Équipements de série"],["garantie_constructeur","Garantie constructeur"],["intervalle_entretien","Intervalle d'entretien"],["remorquage","Remorquage"],["coffre_sieges_rabattus","Coffre sièges rabattus"]]],
+  ["Déclinaisons, couleurs, fiabilité, notes et avis", [["declinaisons","Déclinaisons"],["couleurs","Couleurs"],["fiabilite_modele","Fiabilité du modèle"],["fiabilite_moteur","Fiabilité du moteur"],["fiabilite_boite","Fiabilité de la boîte"],["note_utilisateurs","Note des utilisateurs"],["avis_professionnels","Avis des professionnels"],["tests","Tests"]]],
+  ["Usage, coûts et historique", [["puissance_fiscale","Puissance fiscale"],["cout_carte_grise","Coût de carte grise"],["groupe_assurance","Groupe d'assurance"],["couts_entretien","Coûts d'entretien"],["pieces_fragiles_couteuses","Pièces fragiles coûteuses"],["decote_revente","Décote et revente"],["aptitude_circuit","Aptitude circuit"],["confort_quotidien","Confort quotidien"],["ergonomie_1m67","Ergonomie pour 1,67 m"],["usage_voyages","Usage voyages à deux"],["stationnement_exterieur","Stationnement extérieur"],["pieces_reseau_france","Pièces et réseau en France"],["garantie_occasion","Garantie occasion"],["points_a_verifier_achat","Points à vérifier à l'achat"],["historique_modele","Historique du modèle"],["annees_a_privilegier","Années à privilégier"],["annees_a_eviter","Années à éviter"],["conso_reelle_tests","Consommation réelle des tests"],["vitesse_max","Vitesse maximale"],["reprises","Reprises"],["freinage_teste","Freinage testé"]]]
+];
+const FIELD_DEFS = FIELD_SECTIONS.flatMap(([,fields])=>fields);
 
 const BRAND_OFFICIAL={renault:"renault.fr",peugeot:"peugeot.fr",citroen:"citroen.fr",ds:"dsautomobiles.fr",alpine:"alpinecars.fr",bmw:"bmw.fr",mini:"mini.fr",audi:"audi.fr",volkswagen:"volkswagen.fr",porsche:"porsche.com",mercedes:"mercedes-benz.fr","mercedes-benz":"mercedes-benz.fr",opel:"opel.fr",toyota:"toyota.fr",nissan:"nissan.fr",honda:"honda.fr",mazda:"mazda.fr",subaru:"subaru.fr",lexus:"lexus.fr",suzuki:"suzuki.fr",mitsubishi:"mitsubishi-motors.fr",hyundai:"hyundai.com",kia:"kia.com",ford:"ford.fr",tesla:"tesla.com",fiat:"fiat.fr",abarth:"abarth.fr",seat:"seat.fr",cupra:"cupraofficial.fr",skoda:"skoda.fr",volvo:"volvocars.com",mg:"mgmotor.fr",jaguar:"jaguar.fr",lotus:"lotuscars.com"};
 const SOURCE_TYPES={"constructeur-officiel":"constructeur officiel","brochure-officielle":"brochure officielle","la-centrale":"La Centrale",caradisiac:"Caradisiac","l-argus":"L'Argus","auto-plus":"Auto Plus","base-officielle":"base officielle ADEME/NHTSA","a-qualifier":"source à qualifier","a-verifier":"à vérifier"};
@@ -237,8 +247,8 @@ let state = load();
 let starters = [];
 let lastResults = [];
 
-function defaultState(){return {cars:[],compare:[],settings:{budgetIdeal:20000,budgetMax:30000,reserve:5000,km:6000,circuit:2,dieselExcluded:true,autoRequired:true,excludeBrands:[],excludeCountries:[]}};}
-function load(){try{const raw=localStorage.getItem("my-sport-car-v1");if(!raw)return defaultState();const s=JSON.parse(raw);const d=defaultState();const cars=Array.isArray(s.cars)?s.cars:[];for(const c of cars){if(c.fields)for(const k of Object.keys(c.fields)){const f=c.fields[k];if(f&&f.source&&/^Wikip/i.test(f.source))c.fields[k]={value:null,label:"a-verifier",source:null,date:null};}if(!Array.isArray(c.sources))c.sources=[];}return {cars,compare:Array.isArray(s.compare)?s.compare:[],settings:Object.assign(d.settings,s.settings||{})};}catch(e){return defaultState();}}
+function defaultState(){return {cars:[],compare:[],compareFields:[],settings:{budgetIdeal:20000,budgetMax:30000,reserve:5000,km:6000,circuit:2,dieselExcluded:true,autoRequired:true,excludeBrands:[],excludeCountries:[]}};}
+function load(){try{const raw=localStorage.getItem("my-sport-car-v1");if(!raw)return defaultState();const s=JSON.parse(raw);const d=defaultState();const cars=Array.isArray(s.cars)?s.cars:[];for(const c of cars){if(c.fields)for(const k of Object.keys(c.fields)){const f=c.fields[k];if(f&&f.source&&/^Wikip/i.test(f.source))c.fields[k]={value:null,label:"a-verifier",source:null,date:null};}if(!Array.isArray(c.sources))c.sources=[];}return {cars,compare:Array.isArray(s.compare)?s.compare:[],compareFields:Array.isArray(s.compareFields)?s.compareFields.filter(k=>FIELD_DEFS.some(([d])=>d===k)):[],settings:Object.assign(d.settings,s.settings||{})};}catch(e){return defaultState();}}
 function save(){try{localStorage.setItem("my-sport-car-v1",JSON.stringify(state));}catch(e){}}
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600);}
 
@@ -463,12 +473,26 @@ function renderList(elId,flag,emptyMsg){
 }
 function openFiche(id){
   const car=findCar(id);if(!car)return;
-  const rows=FIELD_DEFS.map(([k,label])=>{
+  if(!car.fields)car.fields=emptyFields();
+  const fieldRow=([k,label])=>{
     const f=car.fields[k]||{value:null,label:"a-verifier"};
     const v=f.value==null?"à vérifier":esc(f.value);
     const st=f.sourceType&&SOURCE_TYPES[f.sourceType]?" · "+SOURCE_TYPES[f.sourceType]:"";
     return '<div class="field"><span class="k">'+label+'</span><span class="v" data-field="'+k+'">'+v+'<span class="tag '+f.label+'">'+f.label.replace("-"," ")+esc(st)+"</span></span></div>";
-  }).join("");
+  };
+  const filledCount=FIELD_DEFS.filter(([k])=>car.fields[k]&&car.fields[k].value!=null).length;
+  const summaryKeys=["puissance_ch","couple_nm","boite","poids_kg","zero_cent_s","conso_l100","coffre_l"];
+  const summary=summaryKeys.filter(k=>car.fields[k]&&car.fields[k].value!=null)
+    .map(k=>"<strong>"+esc(FIELD_DEFS.find(([d])=>d===k)[1])+" :</strong> "+esc(car.fields[k].value)).join(" · ");
+  const rows='<div class="fiche-summary"><strong>Synthèse :</strong> '+filledCount+" caractéristique(s) renseignée(s) sur "+FIELD_DEFS.length+"."
+    +(summary?"<br>"+summary:"<br>Aucune caractéristique clé renseignée pour l'instant.")
+    +(car.noteVerification?"<br><strong>Note de vérification :</strong> "+esc(car.noteVerification):"")
+    +'</div>'
+    +FIELD_SECTIONS.map(([title,fields],i)=>{
+      const done=fields.filter(([k])=>car.fields[k]&&car.fields[k].value!=null).length;
+      return '<details class="fiche-section"'+(i===0?" open":"")+'><summary>'+esc(title)+" — "+done+"/"+fields.length+"</summary>"
+        +fields.map(fieldRow).join("")+"</details>";
+    }).join("");
   $("#ficheSheet").innerHTML="<h3 style='margin-top:0'>"+esc(car.name)+"</h3>"
     +(car.versionQuery?'<span class="badge">version demandée : '+esc(car.versionQuery)+"</span>":"")
     +(car.extract?"<p class='hint'>"+esc(car.extract)+"</p>":"")
@@ -512,9 +536,16 @@ $("#ficheModal").addEventListener("click",(e)=>{if(e.target.id==="ficheModal")e.
 function renderCompare(){
   const box=$("#compareBox");const cars=state.compare.map(findCar).filter(Boolean);
   if(cars.length<2){box.innerHTML='<p class="hint">'+cars.length+" voiture(s) cochée(s). Il en faut 2 à 4.</p>";return;}
+  if(!Array.isArray(state.compareFields))state.compareFields=[];
+  const baseFields=FIELD_SECTIONS[0][1];
+  const extraFields=FIELD_DEFS.slice(baseFields.length).filter(([k])=>state.compareFields.includes(k));
   const rows=[["Note /100",c=>c.note==null?"à vérifier":c.note],["Prix (€)",c=>c.price==null?"à vérifier":Number(c.price).toLocaleString("fr-FR")]]
-    .concat(FIELD_DEFS.map(([k,label])=>[label,c=>c.fields[k]&&c.fields[k].value!=null?c.fields[k].value:"à vérifier"]));
-  let html='<div style="overflow-x:auto"><table class="cmp"><tr><th></th>'+cars.map(c=>"<th>"+esc(c.name)+"</th>").join("")+"</tr>";
+    .concat(baseFields.concat(extraFields).map(([k,label])=>[label,c=>c.fields&&c.fields[k]&&c.fields[k].value!=null?c.fields[k].value:"à vérifier"]));
+  let html='<details><summary>Ajouter des caractéristiques détaillées à la comparaison ('+extraFields.length+' choisie(s))</summary>'
+    +FIELD_SECTIONS.slice(1).map(([title,fields])=>'<p class="hint"><strong>'+esc(title)+'</strong></p><div class="compare-fields">'
+      +fields.map(([k,label])=>'<label><input type="checkbox" data-compare-field="'+k+'"'+(state.compareFields.includes(k)?" checked":"")+">"+esc(label)+"</label>").join("")+"</div>").join("")
+    +"</details>"
+    +'<div style="overflow-x:auto"><table class="cmp"><tr><th></th>'+cars.map(c=>"<th>"+esc(c.name)+"</th>").join("")+"</tr>";
   for(const [label,fn] of rows)html+="<tr><th>"+esc(label)+"</th>"+cars.map(c=>"<td>"+esc(fn(c))+"</td>").join("")+"</tr>";
   html+="</table></div>";
   const noted=cars.filter(c=>c.note!=null);
@@ -525,6 +556,11 @@ function renderCompare(){
     html+='<p class="hint">Données insuffisantes pour désigner un meilleur compromis : renseigne ta note /100 dans au moins 2 fiches. Aucun classement inventé.</p>';
   }
   box.innerHTML=html;
+  box.querySelectorAll("[data-compare-field]").forEach(cb=>cb.onchange=()=>{
+    if(cb.checked){if(!state.compareFields.includes(cb.dataset.compareField))state.compareFields.push(cb.dataset.compareField);}
+    else state.compareFields=state.compareFields.filter(k=>k!==cb.dataset.compareField);
+    save();renderCompare();
+  });
 }
 
 /* ---------- Réglages, export/import ---------- */
@@ -552,7 +588,7 @@ $("#importFile").addEventListener("change",async(e)=>{
     if(!s||!Array.isArray(s.cars))throw new Error("format invalide : liste de voitures absente");
     for(const c of s.cars){if(!c.id||!c.name)throw new Error("format invalide : une voiture sans id ou sans nom");}
     if(!confirm("Importer "+s.cars.length+" voiture(s) ? Tes listes actuelles seront remplacées."))return;
-    state={cars:s.cars,compare:Array.isArray(s.compare)?s.compare:[],settings:Object.assign(defaultState().settings,s.settings||{})};
+    state={cars:s.cars,compare:Array.isArray(s.compare)?s.compare:[],compareFields:Array.isArray(s.compareFields)?s.compareFields.filter(k=>FIELD_DEFS.some(([d])=>d===k)):[],settings:Object.assign(defaultState().settings,s.settings||{})};
     save();renderAll();fillSettings();$("#importInfo").textContent="Import réussi : "+s.cars.length+" voiture(s).";toast("✓ Import réussi");
   }catch(err){$("#importInfo").textContent="Import refusé, rien n'a été enregistré : "+err.message;}
   e.target.value="";
@@ -606,7 +642,7 @@ function prepareFiche(fiche, index){
     name,version,
     brand:String(fiche.brand||fiche.marque||name.split(" ")[0]||""),
     country:fiche.country||fiche.pays||null,
-    fields:clean,sources,
+    fields:clean,sources,noteVerification:fiche.note_verification||fiche.noteVerification||null,
     note:num(fiche.note,"note"),price:num(fiche.price!=null?fiche.price:fiche.prix,"prix")
   };
 }
@@ -642,6 +678,7 @@ function importCatalogue(data){
       if(p.fields[k].sourceUrl&&!car.sources.some(x=>x.url===p.fields[k].sourceUrl))car.sources.push({url:p.fields[k].sourceUrl,type:p.fields[k].sourceType,date:p.fields[k].date});
     }
     for(const s of p.sources)if(!car.sources.some(x=>x.url===s.url))car.sources.push(s);
+    if(p.noteVerification&&!car.noteVerification)car.noteVerification=String(p.noteVerification);
     if(p.note!=null){if(car.note==null)car.note=p.note;else kept++;}
     if(p.price!=null){if(car.price==null)car.price=p.price;else kept++;}
   }
